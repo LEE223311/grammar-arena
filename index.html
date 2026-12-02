@@ -1,0 +1,3499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2b0c63" />
+  <title>Grammar Arena — Grade 7A Championship (Oman)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
+  <!-- PeerJS for real cross-device (phone/tablet/PC) live multiplayer -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Standard QR Code library (supports all QR versions 1-40) with built-in JS fallback -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-1: #46178f;
+      --bg-2: #2b0c63;
+      --bg-3: #140533;
+      --gold: #facc15;
+      --gold-dark: #ca8a04;
+      --red: #e21b3c;
+      --red-dark: #a60f28;
+      --blue: #1368ce;
+      --blue-dark: #0c4791;
+      --yellow: #d89e00;
+      --yellow-dark: #9c7200;
+      --green: #26890c;
+      --green-dark: #195e07;
+      --purple-btn: #7e22ce;
+      --purple-dark: #581c87;
+      --glass: rgba(255, 255, 255, 0.1);
+      --glass-border: rgba(255, 255, 255, 0.2);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top left, var(--bg-1) 0%, var(--bg-2) 55%, var(--bg-3) 100%);
+      background-color: var(--bg-2);
+      min-height: 100dvh;
+      color: #ffffff;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      color: inherit;
+    }
+
+    /* Header Bar */
+    .topbar {
+      width: 100%;
+      padding: 10px 16px;
+      background: rgba(15, 4, 40, 0.78);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f43f5e, #f59e0b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-size: 16px;
+      box-shadow: 0 4px 12px rgba(244, 63, 94, 0.4);
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-size: clamp(14px, 2.2vw, 18px);
+      line-height: 1.1;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: #d8b4fe;
+      font-weight: 600;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pin-header-badge {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: var(--gold);
+      color: #1e1b4b;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-size: 13px;
+      box-shadow: 0 4px 14px rgba(250, 204, 21, 0.45);
+    }
+    .pin-header-badge.show { display: inline-flex; }
+    .net-pill {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .net-pill.show { display: inline-flex; }
+    .hdr-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .hdr-btn.danger {
+      background: rgba(225, 29, 72, 0.88);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Main Container & Shared Cards / Buttons */
+    #app-root {
+      flex: 1;
+      width: 100%;
+      padding: 18px 14px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .glass-card {
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+
+    .pill-tag {
+      display: inline-block;
+      background: var(--gold);
+      color: #1e1b4b;
+      font-weight: 900;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .btn-3d {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 14px;
+      transition: transform 0.1s, filter 0.15s;
+    }
+    .btn-3d:active { transform: translateY(2px); }
+    .btn-3d:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-green { background: #16a34a; color: #fff; box-shadow: 0 4px 0 #14532d; }
+    .btn-gold { background: var(--gold); color: #1e1b4b; box-shadow: 0 4px 0 var(--gold-dark); }
+    .btn-purple { background: var(--purple-btn); color: #fff; box-shadow: 0 4px 0 var(--purple-dark); }
+    .btn-blue { background: var(--blue); color: #fff; box-shadow: 0 4px 0 var(--blue-dark); }
+    .btn-ghost { background: rgba(255, 255, 255, 0.14); color: #fff; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.28); }
+
+    /* Knockout Tournament Bracket */
+    .champ-banner {
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.25), rgba(245, 158, 11, 0.15));
+      border: 2px solid var(--gold);
+      border-radius: 22px;
+      padding: 18px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(250, 204, 21, 0.25);
+    }
+
+    .bracket-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 0.95fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+    .bracket-mobile-tabs {
+      display: none;
+      position: sticky;
+      top: 66px;
+      z-index: 25;
+      background: rgba(20, 5, 51, 0.94);
+      backdrop-filter: blur(10px);
+      padding: 6px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .bracket-tab-btn {
+      flex: 1;
+      padding: 10px 8px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #e9d5ff;
+      font-weight: 800;
+      font-size: 12px;
+    }
+    .bracket-tab-btn.active {
+      background: var(--gold);
+      color: #2e1065;
+    }
+    @media (max-width: 1023px) and (min-width: 640px) {
+      .bracket-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 639px) {
+      .bracket-grid { grid-template-columns: 1fr; }
+      .bracket-mobile-tabs { display: flex; }
+    }
+
+    .bracket-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-margin-top: 130px;
+    }
+    .col-heading {
+      font-size: 12px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #fde047;
+      padding-left: 4px;
+    }
+    .match-card {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .match-card.done {
+      border-color: rgba(74, 222, 128, 0.55);
+      background: rgba(22, 163, 74, 0.12);
+    }
+    .match-card.locked { opacity: 0.65; }
+    .match-slot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 4, 40, 0.5);
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .match-slot.winner {
+      background: rgba(34, 197, 94, 0.25);
+      border: 1px solid #4ade80;
+      color: #bbf7d0;
+    }
+    .bye-tag {
+      font-size: 10px;
+      background: rgba(250, 204, 21, 0.22);
+      color: #fde047;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+
+    /* Kahoot-Style White Top Join Banner */
+    .kahoot-join-banner {
+      display: grid;
+      grid-template-columns: 1.1fr 1.05fr 0.95fr;
+      gap: 14px;
+      width: 100%;
+      margin-bottom: 20px;
+      align-items: stretch;
+    }
+    .kj-card {
+      background: #ffffff;
+      color: #1e1b4b;
+      border-radius: 20px;
+      padding: 18px 20px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+    .kj-info-card {
+      align-items: flex-start;
+      text-align: left;
+    }
+    .kj-label {
+      font-size: 12px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6b21a8;
+      margin-bottom: 6px;
+    }
+    .kj-url-box {
+      width: 100%;
+      background: #f3e8ff;
+      color: #3b0764;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      word-break: break-all;
+      margin: 6px 0 10px;
+      border: 1px solid #d8b4fe;
+    }
+    .kj-warn-box {
+      width: 100%;
+      background: #fef3c7;
+      color: #92400e;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      border: 1px solid #fcd34d;
+      line-height: 1.35;
+    }
+    .kj-pin-btn {
+      background: transparent;
+      color: #111827;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-size: clamp(34px, 5vw, 56px);
+      letter-spacing: 0.1em;
+      line-height: 1.05;
+      padding: 6px 10px;
+      border-radius: 14px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .kj-pin-btn:hover { background: #f3f4f6; }
+    .kj-pin-btn:active { transform: scale(0.97); }
+
+    .kj-qr-wrap {
+      background: #ffffff;
+      padding: 8px;
+      border-radius: 14px;
+      border: 2px solid #e5e7eb;
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .kj-qr-wrap:hover {
+      transform: scale(1.03);
+      border-color: #7e22ce;
+    }
+    .kj-qr-canvas {
+      display: block;
+      width: 170px;
+      height: 170px;
+      image-rendering: pixelated;
+    }
+    .kj-zoom-hint {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #6b21a8;
+      background: #f3e8ff;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    @media (max-width: 860px) {
+      .kahoot-join-banner { grid-template-columns: 1fr; }
+      .kj-info-card { align-items: center; text-align: center; }
+      .kj-qr-canvas { width: 155px; height: 155px; }
+    }
+
+    /* Team Status Grid, Question UI, Tiles & Chips */
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      width: 100%;
+    }
+    .team-card {
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .team-card.ready {
+      border-color: #4ade80;
+      background: rgba(34, 197, 94, 0.18);
+    }
+    .team-card.locked {
+      border-color: var(--gold);
+      background: rgba(250, 204, 21, 0.18);
+    }
+    .team-card.wrong {
+      border-color: #f43f5e;
+      background: rgba(244, 63, 94, 0.16);
+    }
+    .team-card.sitout {
+      opacity: 0.55;
+      border-style: dashed;
+    }
+    .answer-tag {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: rgba(15, 4, 40, 0.5);
+      font-size: 12px;
+      font-weight: 800;
+      color: #f5f3ff;
+      max-width: 100%;
+      word-break: break-word;
+    }
+
+    .timer-ring {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(15, 4, 40, 0.72);
+      border: 5px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+    .timer-ring.urgent {
+      border-color: #f43f5e;
+      color: #fda4af;
+      animation: pulse 0.7s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    .mc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      width: 100%;
+    }
+    @media (max-width: 639px) {
+      .mc-grid { grid-template-columns: 1fr; }
+    }
+
+    .mc-tile {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 68px;
+      padding: 16px 20px;
+      border-radius: 18px;
+      text-align: left;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: clamp(16px, 2.4vw, 21px);
+      color: #fff;
+      transition: transform 0.1s, filter 0.15s;
+    }
+    .mc-tile:active { transform: translateY(2px); }
+    .mc-tile:disabled { cursor: default; transform: none; }
+    .mc-tile.c0 { background: var(--red); box-shadow: 0 5px 0 var(--red-dark); }
+    .mc-tile.c1 { background: var(--blue); box-shadow: 0 5px 0 var(--blue-dark); }
+    .mc-tile.c2 { background: var(--yellow); box-shadow: 0 5px 0 var(--yellow-dark); }
+    .mc-tile.c3 { background: var(--green); box-shadow: 0 5px 0 var(--green-dark); }
+    .mc-tile.dim { opacity: 0.35; filter: grayscale(0.45); }
+    .mc-tile.correct-glow {
+      outline: 4px solid #4ade80;
+      box-shadow: 0 0 24px rgba(74, 222, 128, 0.75);
+    }
+
+    .mc-shape {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .sentence-zone {
+      min-height: 76px;
+      background: rgba(15, 4, 40, 0.55);
+      border: 2px dashed rgba(255, 255, 255, 0.35);
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .word-bank {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    .word-chip {
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 16px;
+      background: #ffffff;
+      color: #1e1b4b;
+      box-shadow: 0 4px 0 #cbd5e1;
+      transition: transform 0.1s;
+    }
+    .word-chip.placed {
+      background: var(--gold);
+      color: #1e1b4b;
+      box-shadow: 0 4px 0 var(--gold-dark);
+    }
+    .word-chip:active { transform: translateY(2px); }
+
+    /* Scoreboard & Podium */
+    .score-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 10px;
+    }
+    .score-row.first {
+      background: linear-gradient(90deg, rgba(250, 204, 21, 0.28), rgba(255, 255, 255, 0.12));
+      border-color: var(--gold);
+    }
+
+    .podium-wrap {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 12px;
+      margin: 22px auto;
+      max-width: 680px;
+      width: 100%;
+    }
+    .podium-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .podium-bar {
+      width: 100%;
+      border-radius: 18px 18px 6px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 8px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      color: #1e1b4b;
+    }
+    .podium-1 { height: 170px; background: linear-gradient(180deg, #fde047, #eab308); }
+    .podium-2 { height: 130px; background: linear-gradient(180deg, #e2e8f0, #94a3b8); }
+    .podium-3 { height: 100px; background: linear-gradient(180deg, #fdba74, #c2410c); color: #fff; }
+
+    /* Modals & Toast */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 3, 28, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-card {
+      background: #2b0c63;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 24px;
+      padding: 24px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      animation: popIn 0.22s ease;
+    }
+
+    .qr-modal-card {
+      background: #ffffff;
+      color: #1e1b4b;
+      border-radius: 28px;
+      padding: 24px 22px;
+      max-width: 450px;
+      width: 100%;
+      max-height: 94dvh;
+      overflow-y: auto;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      animation: popIn 0.22s ease;
+    }
+    .qr-zoom-canvas {
+      display: block;
+      width: min(310px, 74vw);
+      height: min(310px, 74vw);
+      margin: 12px auto;
+      border: 3px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 8px;
+      background: #ffffff;
+      image-rendering: pixelated;
+    }
+
+    /* Manual Class Arrangement Modal */
+    .arrange-modal-card {
+      background: #2b0c63;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 24px;
+      padding: 20px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      text-align: left;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      animation: popIn 0.22s ease;
+    }
+    .arrange-group {
+      background: rgba(15, 4, 40, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .arrange-group-title {
+      font-size: 12px;
+      font-weight: 900;
+      color: #fde047;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .arrange-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .arrange-row:last-child { margin-bottom: 0; }
+    .arrange-select {
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: #ffffff;
+      color: #1e1b4b;
+      border: 2px solid #c084fc;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-size: 14px;
+      min-width: 120px;
+      cursor: pointer;
+    }
+    .arrange-select.swapped {
+      border-color: #4ade80;
+      background: #dcfce7;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #111827;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 13px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      transition: transform 0.25s ease;
+      z-index: 200;
+      pointer-events: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    #toast.success { background: #16a34a; }
+    #toast.error { background: #e11d48; }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Persistent Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">G7</div>
+      <div>
+        <div class="brand-title">Grammar Arena</div>
+        <div class="brand-sub">Grade 7A Championship • Oman</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="net-pill" class="net-pill">🟡 Connecting...</span>
+      <button id="header-pin-badge" class="pin-header-badge" title="Click to open QR Code &amp; PIN">
+        <span style="font-size:11px;opacity:0.85;">PIN + QR:</span>
+        <span id="header-pin-val">000 000</span>
+        <span>🔍</span>
+      </button>
+      <button id="btn-sound" class="hdr-btn">🔊 Sound On</button>
+      <button id="btn-exit" class="hdr-btn danger" style="display:none;">Exit</button>
+    </div>
+  </header>
+
+  <!-- Dynamic App Root -->
+  <main id="app-root"></main>
+
+  <!-- Toast Notification -->
+  <div id="toast"></div>
+
+  <!-- Custom Confirm Modal -->
+  <div id="confirm-modal" class="modal-overlay">
+    <div class="modal-card">
+      <h3 id="confirm-title" style="font-size:20px;margin-bottom:8px;">Confirm</h3>
+      <p id="confirm-msg" style="color:#e9d5ff;font-size:14px;margin:0 0 20px;line-height:1.45;">Are you sure?</p>
+      <div style="display:flex;gap:10px;">
+        <button id="confirm-cancel" class="btn-3d btn-ghost" style="flex:1;padding:12px;">Cancel</button>
+        <button id="confirm-ok" class="btn-3d" style="flex:1;padding:12px;background:#e11d48;color:#fff;box-shadow:0 4px 0 #881337;">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen QR Zoom Modal -->
+  <div id="qr-zoom-modal" class="modal-overlay">
+    <div class="qr-modal-card">
+      <div style="font-size:12px;font-weight:900;color:#6b21a8;letter-spacing:0.1em;text-transform:uppercase;">
+        امسح الباركود للدخول • SCAN TO JOIN
+      </div>
+      <div id="qr-modal-pin" style="font-family:Montserrat,sans-serif;font-weight:900;font-size:clamp(36px,8vw,54px);letter-spacing:0.12em;color:#111827;margin:4px 0;">
+        000 000
+      </div>
+      <canvas id="qr-zoom-canvas" class="qr-zoom-canvas" width="320" height="320"></canvas>
+      <div id="qr-modal-url" style="font-size:11px;color:#4b5563;font-weight:700;word-break:break-all;margin-bottom:14px;"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;">
+        <button id="qr-modal-copy" class="btn-3d btn-purple" style="padding:10px 16px;font-size:13px;">🔗 Copy Link / نسخ</button>
+        <button id="qr-modal-edit" class="btn-3d btn-gold" style="padding:10px 16px;font-size:13px;">✏️ Edit Link / تعديل</button>
+      </div>
+      <button id="qr-modal-close" class="btn-3d" style="width:100%;padding:12px;background:#1e1b4b;color:#fff;box-shadow:0 4px 0 #0f172a;">Close / إغلاق</button>
+    </div>
+  </div>
+
+  <!-- Custom Base URL Edit Modal -->
+  <div id="edit-link-modal" class="modal-overlay">
+    <div class="modal-card" style="max-width:440px;">
+      <h3 style="font-size:20px;margin-bottom:6px;">✏️ Edit Join Link / تعديل الرابط</h3>
+      <p style="color:#e9d5ff;font-size:13px;margin:0 0 14px;">Paste your hosted webpage URL (e.g., GitHub Pages / Netlify) so students can scan the QR code from any phone. Leave empty to use this page's own address.</p>
+      <input id="edit-link-input" type="url" style="width:100%;padding:12px;border-radius:12px;border:none;font-size:14px;font-weight:700;color:#1e1b4b;margin-bottom:14px;" placeholder="https://your-school-link.com/grammar_arena.html" />
+      <div style="display:flex;gap:10px;">
+        <button id="edit-link-cancel" class="btn-3d btn-ghost" style="flex:1;padding:11px;font-size:14px;">Cancel</button>
+        <button id="edit-link-save" class="btn-3d btn-green" style="flex:1;padding:11px;font-size:14px;">Save &amp; Update QR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Class Order Arrangement Modal -->
+  <div id="arrange-modal" class="modal-overlay">
+    <div class="arrange-modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+        <h3 style="font-size:19px;">✏️ ترتيب الصفوف • Arrange Classes</h3>
+        <button id="arrange-shuffle" class="btn-3d btn-gold" style="padding:7px 12px;font-size:12px;">🎲 عشوائي</button>
+      </div>
+      <p style="color:#e9d5ff;font-size:12px;margin:0 0 6px;line-height:1.45;">
+        اختر الصف لكل خانة (عند اختيار صف موجود في خانة أخرى سيتم التبديل تلقائياً لمنع التكرار).
+      </p>
+      <p style="color:#fde047;font-size:12px;font-weight:800;margin:0 0 12px;line-height:1.45;">
+        ⚠️ الحفظ يبدأ بطولة جديدة ويمسح النتائج السابقة • Saving starts a fresh bracket.
+      </p>
+      <div id="arrange-list"></div>
+      <div style="display:flex;gap:10px;margin-top:14px;">
+        <button id="arrange-cancel" class="btn-3d btn-ghost" style="flex:1;padding:12px;font-size:14px;">إلغاء / Cancel</button>
+        <button id="arrange-save" class="btn-3d btn-green" style="flex:1;padding:12px;font-size:14px;">حفظ الترتيب / Save ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+    "use strict";
+
+    /* =========================================================================
+       0. BUILT-IN PURE-JS QR CODE GENERATOR (ISO/IEC 18004, Versions 1-10, EC level L)
+          Only used if the qrcode-generator CDN script fails to load.
+       ========================================================================= */
+    const QRGen = (() => {
+      const VER_SPEC = [
+        null,
+        { cap: 17,  total: 26,  ec: 7,  g1: 1, d1: 19, g2: 0, d2: 0, align: [] },
+        { cap: 32,  total: 44,  ec: 10, g1: 1, d1: 34, g2: 0, d2: 0, align: [6, 18] },
+        { cap: 53,  total: 70,  ec: 15, g1: 1, d1: 55, g2: 0, d2: 0, align: [6, 22] },
+        { cap: 78,  total: 100, ec: 20, g1: 1, d1: 80, g2: 0, d2: 0, align: [6, 26] },
+        { cap: 106, total: 134, ec: 26, g1: 1, d1: 108, g2: 0, d2: 0, align: [6, 30] },
+        { cap: 134, total: 172, ec: 18, g1: 2, d1: 68, g2: 0, d2: 0, align: [6, 34] },
+        { cap: 154, total: 196, ec: 20, g1: 2, d1: 78, g2: 0, d2: 0, align: [6, 22, 38] },
+        { cap: 192, total: 242, ec: 24, g1: 2, d1: 97, g2: 0, d2: 0, align: [6, 24, 42] },
+        { cap: 230, total: 292, ec: 30, g1: 2, d1: 116, g2: 0, d2: 0, align: [6, 26, 46] },
+        { cap: 271, total: 346, ec: 18, g1: 2, d1: 68, g2: 2, d2: 69, align: [6, 28, 50] }
+      ];
+
+      const EXP = new Uint8Array(512);
+      const LOG = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        EXP[i] = x;
+        LOG[x] = i;
+        x = (x << 1) ^ (x & 128 ? 0x11d : 0);
+      }
+      for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+      function gfMul(a, b) {
+        return a === 0 || b === 0 ? 0 : EXP[LOG[a] + LOG[b]];
+      }
+
+      function rsGenPoly(deg) {
+        let poly = [1];
+        for (let i = 0; i < deg; i++) {
+          const next = new Array(poly.length + 1).fill(0);
+          for (let j = 0; j < poly.length; j++) {
+            next[j] ^= poly[j];
+            next[j + 1] ^= gfMul(poly[j], EXP[i]);
+          }
+          poly = next;
+        }
+        return poly;
+      }
+
+      function rsCompute(data, ecLen) {
+        const gen = rsGenPoly(ecLen);
+        const rem = new Uint8Array(ecLen);
+        for (let i = 0; i < data.length; i++) {
+          const factor = data[i] ^ rem[0];
+          for (let j = 0; j < ecLen - 1; j++) rem[j] = rem[j + 1] ^ gfMul(gen[j + 1], factor);
+          rem[ecLen - 1] = gfMul(gen[ecLen], factor);
+        }
+        return rem;
+      }
+
+      function bchFormat(ecBits, mask) {
+        const data = (ecBits << 3) | mask;
+        let d = data << 10;
+        for (let i = 4; i >= 0; i--) {
+          if (d & (1 << (i + 10))) d ^= 0x537 << i;
+        }
+        return ((data << 10) | d) ^ 0x5412;
+      }
+
+      function bchVersion(ver) {
+        let d = ver << 12;
+        for (let i = 5; i >= 0; i--) {
+          if (d & (1 << (i + 12))) d ^= 0x1f25 << i;
+        }
+        return (ver << 12) | d;
+      }
+
+      function makeMatrix(text) {
+        const bytes = Array.from(new TextEncoder().encode(text));
+        let ver = 1;
+        while (ver < 10 && bytes.length > VER_SPEC[ver].cap) ver++;
+        const spec = VER_SPEC[ver];
+        const dataBytes = bytes.slice(0, spec.cap);
+
+        const bits = [];
+        const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+        pushBits(0b0100, 4);
+        pushBits(dataBytes.length, ver >= 10 ? 16 : 8);
+        dataBytes.forEach(b => pushBits(b, 8));
+
+        const totalDataCodewords = spec.g1 * spec.d1 + spec.g2 * spec.d2;
+        const maxBits = totalDataCodewords * 8;
+        pushBits(0, Math.min(4, maxBits - bits.length));
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const codewords = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let b = 0;
+          for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+          codewords.push(b);
+        }
+        const pads = [0xec, 0x11];
+        for (let i = 0; codewords.length < totalDataCodewords; i++) codewords.push(pads[i % 2]);
+
+        const dataBlocks = [];
+        const ecBlocks = [];
+        let offset = 0;
+        for (let i = 0; i < spec.g1; i++) {
+          const blk = codewords.slice(offset, offset + spec.d1);
+          offset += spec.d1;
+          dataBlocks.push(blk);
+          ecBlocks.push(rsCompute(blk, spec.ec));
+        }
+        for (let i = 0; i < spec.g2; i++) {
+          const blk = codewords.slice(offset, offset + spec.d2);
+          offset += spec.d2;
+          dataBlocks.push(blk);
+          ecBlocks.push(rsCompute(blk, spec.ec));
+        }
+
+        const finalBytes = [];
+        const maxD = Math.max(spec.d1, spec.d2);
+        for (let i = 0; i < maxD; i++) dataBlocks.forEach(b => { if (i < b.length) finalBytes.push(b[i]); });
+        for (let i = 0; i < spec.ec; i++) ecBlocks.forEach(b => finalBytes.push(b[i]));
+
+        const size = ver * 4 + 17;
+        const mat = Array.from({ length: size }, () => new Int8Array(size));
+        const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+
+        const setMod = (r, c, val, fn = true) => {
+          if (r < 0 || c < 0 || r >= size || c >= size) return;
+          mat[r][c] = val ? 1 : 0;
+          if (fn) isFunc[r][c] = 1;
+        };
+
+        const drawFinder = (r, c) => {
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const rr = r + dr, cc = c + dc;
+              if (rr < 0 || cc < 0 || rr >= size || cc >= size) continue;
+              const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+              const border = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+              const center = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+              setMod(rr, cc, inOuter && (border || center), true);
+            }
+          }
+        };
+        drawFinder(0, 0);
+        drawFinder(0, size - 7);
+        drawFinder(size - 7, 0);
+
+        for (let i = 8; i < size - 8; i++) {
+          setMod(6, i, i % 2 === 0, true);
+          setMod(i, 6, i % 2 === 0, true);
+        }
+
+        // Alignment patterns: skip only the 3 corners that overlap finder patterns.
+        // (FIX: the old check skipped any position already marked as a function module,
+        //  which wrongly dropped the patterns that sit on the timing lines in versions 7-10.)
+        const al = spec.align;
+        const last = al.length - 1;
+        for (let i = 0; i < al.length; i++) {
+          for (let j = 0; j < al.length; j++) {
+            if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0)) continue;
+            const r = al[i], c = al[j];
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                setMod(r + dr, c + dc, dark, true);
+              }
+            }
+          }
+        }
+
+        for (let i = 0; i <= 8; i++) {
+          if (i !== 6) { setMod(8, i, 0, true); setMod(i, 8, 0, true); }
+        }
+        for (let i = size - 8; i < size; i++) {
+          setMod(8, i, 0, true);
+          setMod(i, 8, 0, true);
+        }
+        setMod(size - 8, 8, 1, true);
+
+        if (ver >= 7) {
+          const vBits = bchVersion(ver);
+          for (let i = 0; i < 18; i++) {
+            const bit = (vBits >> i) & 1;
+            const a = Math.floor(i / 3), b = size - 11 + (i % 3);
+            setMod(a, b, bit, true);
+            setMod(b, a, bit, true);
+          }
+        }
+
+        const allBits = [];
+        finalBytes.forEach(b => { for (let i = 7; i >= 0; i--) allBits.push((b >> i) & 1); });
+        let bi = 0, up = true;
+        for (let col = size - 1; col >= 1; col -= 2) {
+          if (col === 6) col--;
+          for (let step = 0; step < size; step++) {
+            const r = up ? size - 1 - step : step;
+            for (let dx = 0; dx < 2; dx++) {
+              const c = col - dx;
+              if (!isFunc[r][c]) {
+                let bit = bi < allBits.length ? allBits[bi++] : 0;
+                if ((r + c) % 2 === 0) bit ^= 1;
+                mat[r][c] = bit;
+              }
+            }
+          }
+          up = !up;
+        }
+
+        const fmt = bchFormat(0b01, 0);
+        const fCoords1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+        const fCoords2 = [[size-1,8],[size-2,8],[size-3,8],[size-4,8],[size-5,8],[size-6,8],[size-7,8],[8,size-8],[8,size-7],[8,size-6],[8,size-5],[8,size-4],[8,size-3],[8,size-2],[8,size-1]];
+        for (let i = 0; i < 15; i++) {
+          const bit = (fmt >> (14 - i)) & 1;
+          mat[fCoords1[i][0]][fCoords1[i][1]] = bit;
+          mat[fCoords2[i][0]][fCoords2[i][1]] = bit;
+        }
+
+        return mat;
+      }
+
+      function drawToCanvas(canvas, text, pxSize = 170) {
+        if (!canvas) return;
+        const payload = String(text || "");
+        let n = 0;
+        let isDarkFn = null;
+
+        // Primary: standard qrcode-generator library (handles long URLs up to Version 40)
+        try {
+          if (typeof window.qrcode === "function") {
+            const qr = window.qrcode(0, "M");
+            qr.addData(payload);
+            qr.make();
+            n = qr.getModuleCount();
+            isDarkFn = (r, c) => qr.isDark(r, c);
+          }
+        } catch (e) {
+          isDarkFn = null;
+        }
+
+        // Offline fallback: built-in generator
+        if (!isDarkFn) {
+          const mat = makeMatrix(payload);
+          n = mat.length;
+          isDarkFn = (r, c) => Boolean(mat[r][c]);
+        }
+
+        const quiet = 4;
+        const total = n + quiet * 2;
+        const scale = Math.max(4, Math.floor(Math.max(pxSize, 220) / total));
+        const actual = total * scale;
+        canvas.width = actual;
+        canvas.height = actual;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, actual, actual);
+        ctx.fillStyle = "#000000";
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (isDarkFn(r, c)) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+          }
+        }
+      }
+
+      return { drawToCanvas, makeMatrix };
+    })();
+
+    /* =========================================================================
+       1. 45 GRADE 7A OMAN CURRICULUM QUESTIONS (5 Match Sets x 8 + 5 Sudden Death)
+          "alts" = other word orders that are also correct English.
+       ========================================================================= */
+    const QUESTION_BANK = {
+      Q1: [
+        { type: "mc", unit: "Unit 1 • Present Perfect", q: "Salim has lived in Muscat ___ 2019.", opts: ["for", "since", "yet", "already"], ans: 1, rule: "Use 'since' with a specific starting point in time (2019)." },
+        { type: "order", unit: "Unit 1 • Present Perfect", q: "Order the words to make a correct sentence:", words: ["have", "I", "seen", "that", "film", "before"], ans: "I have seen that film before", rule: "Present Perfect: Subject + have/has + past participle." },
+        { type: "mc", unit: "Unit 1 • Future Plans", q: "We ___ visiting the Royal Opera House tomorrow evening.", opts: ["is", "are", "was", "be"], ans: 1, rule: "Use Present Continuous (am/is/are + -ing) for fixed future arrangements." },
+        { type: "order", unit: "Unit 2 • Modals of Deduction", q: "Order the words to make a logical deduction:", words: ["must", "That", "animal", "a", "be", "cheetah"], ans: "That animal must be a cheetah", rule: "Use 'must be' when you are 99% sure about something." },
+        { type: "mc", unit: "Unit 2 • First Conditional", q: "If we protect sea turtles, their numbers ___ increase.", opts: ["will", "would", "did", "were"], ans: 0, rule: "First Conditional: If + Present Simple, will + base verb." },
+        { type: "order", unit: "Unit 1 • Present Perfect", q: "Order the words to ask a question:", words: ["you", "Have", "ever", "ridden", "a", "camel?"], ans: "Have you ever ridden a camel?", rule: "Present Perfect questions start with Have/Has + subject + ever + V3." },
+        { type: "mc", unit: "Unit 2 • Modals of Deduction", q: "It has wings and feathers, so it ___ be a snake.", opts: ["must", "might", "can't", "should"], ans: 2, rule: "Use 'can't be' when something is logically impossible." },
+        { type: "order", unit: "Unit 2 • First Conditional", q: "Order the words to form a First Conditional sentence:", words: ["rains,", "If", "it", "will", "we", "stay", "home"], ans: "If it rains, we will stay home", rule: "If-clause uses Present Simple; main clause uses 'will + verb'." }
+      ],
+      Q2: [
+        { type: "mc", unit: "Unit 1 • Present Perfect", q: "She has played the oud ___ four years.", opts: ["since", "for", "ago", "from"], ans: 1, rule: "Use 'for' with a duration of time (four years)." },
+        { type: "order", unit: "Unit 1 • Future Plans", q: "Order the words to show a future plan:", words: ["is", "Ali", "meeting", "friends", "his", "tonight"], ans: "Ali is meeting his friends tonight", alts: ["Tonight Ali is meeting his friends"], rule: "Present Continuous expresses definite future plans." },
+        { type: "mc", unit: "Unit 2 • Modals of Deduction", q: "I am not sure, but that bird ___ be an Omani owl.", opts: ["can't", "must", "might", "does"], ans: 2, rule: "Use 'might be' when something is possible but not certain." },
+        { type: "order", unit: "Unit 2 • First Conditional", q: "Order the words correctly:", words: ["study,", "If", "you", "pass", "you", "will"], ans: "If you study, you will pass", rule: "First Conditional describes real future possibilities." },
+        { type: "mc", unit: "Unit 1 • Present Perfect", q: "Have you finished your homework ___?", opts: ["ago", "just", "yet", "since"], ans: 2, rule: "Use 'yet' at the end of Present Perfect questions and negatives." },
+        { type: "order", unit: "Unit 2 • Modals of Deduction", q: "Order the words to make a sentence:", words: ["can't", "A", "penguin", "in", "live", "Oman"], ans: "A penguin can't live in Oman", rule: "Modal verb 'can't' is followed directly by the base verb." },
+        { type: "mc", unit: "Unit 2 • First Conditional", q: "If it ___ sunny on Friday, we will go to the beach.", opts: ["is", "will be", "was", "be"], ans: 0, rule: "Never use 'will' inside the 'if' clause—use Present Simple ('is')." },
+        { type: "order", unit: "Unit 1 • Present Perfect", q: "Order the words to make a negative sentence:", words: ["hasn't", "Noura", "visited", "Salalah", "yet"], ans: "Noura hasn't visited Salalah yet", rule: "Negative Present Perfect: Subject + hasn't/haven't + V3 + yet." }
+      ],
+      SF1: [
+        { type: "mc", unit: "Unit 1 • Present Perfect", q: "My brother has ___ won first prize in the art contest!", opts: ["yet", "just", "since", "for"], ans: 1, rule: "Use 'just' between has/have and the past participle for very recent actions." },
+        { type: "order", unit: "Unit 1 • Future Plans", q: "Order the words to make a question:", words: ["are", "What", "doing", "you", "this", "weekend?"], ans: "What are you doing this weekend?", rule: "Wh-word + am/is/are + subject + verb-ing for future plans." },
+        { type: "mc", unit: "Unit 2 • Modals of Deduction", q: "Look at those huge footprints! That ___ be an elephant.", opts: ["must", "can't", "has", "did"], ans: 0, rule: "Strong evidence leads to 'must be'." },
+        { type: "order", unit: "Unit 2 • First Conditional", q: "Order the words correctly:", words: ["don't", "If", "we", "hurry,", "we'll", "be", "late"], ans: "If we don't hurry, we'll be late", rule: "Negative First Conditional: If + don't/doesn't + verb, will + verb." },
+        { type: "mc", unit: "Unit 1 • Present Perfect", q: "How ___ have you known your best friend?", opts: ["many", "much", "long", "far"], ans: 2, rule: "Use 'How long' with Present Perfect to ask about duration." },
+        { type: "order", unit: "Unit 2 • Modals of Deduction", q: "Order the words to show possibility:", words: ["might", "The", "oryx", "near", "be", "water"], ans: "The oryx might be near water", rule: "Subject + might + base verb ('be')." },
+        { type: "mc", unit: "Unit 2 • First Conditional", q: "You will see Arabian leopards if you ___ quiet.", opts: ["stay", "will stay", "stayed", "staying"], ans: 0, rule: "Even when 'if' comes second, the if-clause still uses Present Simple." },
+        { type: "order", unit: "Unit 1 • Present Perfect", q: "Order the words to make a sentence:", words: ["already", "We", "have", "bought", "the", "tickets"], ans: "We have already bought the tickets", alts: ["We have bought the tickets already"], rule: "'Already' usually goes between 'have/has' and the past participle." }
+      ],
+      SF2: [
+        { type: "mc", unit: "Unit 1 • Present Perfect", q: "They haven't watched a play ___ last year.", opts: ["for", "since", "already", "just"], ans: 1, rule: "'Last year' is a specific point in time, so use 'since'." },
+        { type: "order", unit: "Unit 2 • First Conditional", q: "Order the words to make a sentence:", words: ["she", "If", "trains", "hard,", "will", "she", "win"], ans: "If she trains hard, she will win", rule: "Remember the -s in Present Simple for he/she/it ('trains')." },
+        { type: "mc", unit: "Unit 1 • Future Plans", q: "Our teacher ___ taking us to the museum next Tuesday.", opts: ["am", "is", "are", "were"], ans: 1, rule: "'Our teacher' is one person (he/she), so use 'is + -ing' for the arrangement." },
+        { type: "order", unit: "Unit 2 • Modals of Deduction", q: "Order the words to make a deduction:", words: ["be", "It", "can't", "a", "shark", "in", "the", "desert"], ans: "It can't be a shark in the desert", alts: ["In the desert it can't be a shark"], rule: "Use 'can't be' for impossible deductions." },
+        { type: "mc", unit: "Unit 2 • First Conditional", q: "What ___ you do if you see an injured bird?", opts: ["will", "are", "have", "were"], ans: 0, rule: "First Conditional questions use 'will + subject + base verb'." },
+        { type: "order", unit: "Unit 1 • Present Perfect", q: "Order the words correctly:", words: ["has", "He", "written", "three", "funny", "stories"], ans: "He has written three funny stories", rule: "Past participle of 'write' is 'written'." },
+        { type: "mc", unit: "Unit 2 • Modals of Deduction", q: "That sound is very loud; it ___ be a lion roaring!", opts: ["can't", "must", "isn't", "was"], ans: 1, rule: "Use 'must be' when clues make you very certain." },
+        { type: "order", unit: "Unit 1 • Future Plans", q: "Order the words to make a sentence:", words: ["flying", "We", "are", "to", "Dhofar", "tomorrow"], ans: "We are flying to Dhofar tomorrow", alts: ["Tomorrow we are flying to Dhofar"], rule: "Present Continuous + future time word ('tomorrow')." }
+      ],
+      FINAL: [
+        { type: "mc", unit: "Unit 1 • Present Perfect", q: "Ahmed has ___ to Nizwa Fort three times.", opts: ["went", "going", "been", "go"], ans: 2, rule: "Use 'has been to' to talk about life experiences." },
+        { type: "order", unit: "Unit 2 • First Conditional", q: "Order the words for the Championship point:", words: ["protect", "If", "we", "nature,", "animals", "will", "survive"], ans: "If we protect nature, animals will survive", rule: "First Conditional: If + Present Simple, will + base verb." },
+        { type: "mc", unit: "Unit 2 • Modals of Deduction", q: "The box is empty and light; the cat ___ be inside.", opts: ["must", "can't", "might", "will"], ans: 1, rule: "Use 'can't be' when evidence proves something is impossible." },
+        { type: "order", unit: "Unit 1 • Present Perfect", q: "Order the words to ask a duration question:", words: ["long", "How", "have", "studied", "you", "English?"], ans: "How long have you studied English?", rule: "How long + have/has + subject + past participle?" },
+        { type: "mc", unit: "Unit 1 • Future Plans", q: "My parents ___ hosting a family dinner on Saturday.", opts: ["is", "are", "has", "do"], ans: 1, rule: "'My parents' is plural, so use 'are + -ing'." },
+        { type: "order", unit: "Unit 2 • Modals of Deduction", q: "Order the words to make a deduction:", words: ["must", "The", "dolphin", "very", "be", "smart"], ans: "The dolphin must be very smart", rule: "Subject + must + be + adjective." },
+        { type: "mc", unit: "Unit 2 • First Conditional", q: "If Fahad ___ early, he won't miss the school bus.", opts: ["wakes up", "will wake up", "woke up", "waking up"], ans: 0, rule: "Third-person singular Present Simple in the if-clause: 'wakes up'." },
+        { type: "order", unit: "Unit 1 • Present Perfect", q: "Order the words for the Final Question:", words: ["never", "I", "have", "seen", "a", "wild", "leopard"], ans: "I have never seen a wild leopard", rule: "'Never' sits between 'have/has' and the past participle ('seen')." }
+      ],
+      SD: [
+        { type: "mc", unit: "Sudden Death • Unit 1", q: "We have been at this school ___ September.", opts: ["for", "since", "yet", "already"], ans: 1, rule: "'September' is a starting point → use 'since'." },
+        { type: "mc", unit: "Sudden Death • Unit 2", q: "If it doesn't rain, the grass ___ turn dry.", opts: ["will", "would", "is", "has"], ans: 0, rule: "First Conditional main clause uses 'will'." },
+        { type: "order", unit: "Sudden Death • Unit 1", q: "SUDDEN DEATH! Order the words fast:", words: ["just", "She", "has", "finished", "the", "quiz"], ans: "She has just finished the quiz", rule: "Subject + has + just + past participle." },
+        { type: "mc", unit: "Sudden Death • Unit 2", q: "It has eight legs, so it ___ be an insect.", opts: ["must", "can't", "might", "will"], ans: 1, rule: "Insects have six legs, so it 'can't be' an insect!" },
+        { type: "order", unit: "Sudden Death • Unit 2", q: "SUDDEN DEATH! Order the words fast:", words: ["win,", "If", "we", "will", "we", "celebrate"], ans: "If we win, we will celebrate", rule: "If + Present Simple, will + base verb." }
+      ]
+    };
+
+    const TEAM_THEMES = [
+      { emoji: "🦅", color: "#f43f5e" },
+      { emoji: "🦌", color: "#38bdf8" },
+      { emoji: "🐆", color: "#facc15" }
+    ];
+    const SHAPES = ["▲", "◆", "●", "■"];
+    const ALL_CLASSES = ["7/1", "7/2", "7/3", "7/4", "7/5", "7/6", "7/7", "7/8"];
+
+    /* =========================================================================
+       2. WEB AUDIO SOUND EFFECTS (Zero external audio files)
+       ========================================================================= */
+    let soundEnabled = true;
+    let audioCtx = null;
+    function playTone(freq, dur = 0.14, type = "sine", vol = 0.16) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+    const SFX = {
+      click: () => playTone(520, 0.06, "triangle", 0.12),
+      tick: () => playTone(880, 0.05, "square", 0.06),
+      correct: () => { playTone(523, 0.11, "triangle", 0.16); setTimeout(() => playTone(659, 0.12, "triangle", 0.16), 90); setTimeout(() => playTone(784, 0.18, "triangle", 0.18), 180); },
+      wrong: () => { playTone(240, 0.18, "sawtooth", 0.14); setTimeout(() => playTone(180, 0.24, "sawtooth", 0.14), 140); },
+      fanfare: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.22, "triangle", 0.18), i * 110)); }
+    };
+
+    /* =========================================================================
+       3. STORAGE, BRACKET & ROOM PERSISTENCE
+       ========================================================================= */
+    const STORAGE_BRACKET = "ga7a_bracket_v3";
+    const STORAGE_ROOM_PREFIX = "ga7a_room_";
+    const STORAGE_CUSTOM_URL = "ga7a_custom_base_url";
+    const STORAGE_HOST_ACTIVE = "ga7a_host_active";
+    const STORAGE_MYTEAM_PREFIX = "ga7a_myteam_";
+    const ROOM_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+    const PEER_PREFIX = "ga7a-oman-";
+    const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("ga7a_live_channel") : null;
+
+    function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+    function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+    function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+    function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+
+    function cloneObj(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function defaultBracket(classes = ALL_CLASSES) {
+      return {
+        bye1: classes[6],
+        bye2: classes[7],
+        Q1: { id: "Q1", name: "Qualifier 1 (3 Teams)", teams: [classes[0], classes[1], classes[2]], winner: null, scores: null },
+        Q2: { id: "Q2", name: "Qualifier 2 (3 Teams)", teams: [classes[3], classes[4], classes[5]], winner: null, scores: null },
+        SF1: { id: "SF1", name: "Semi-Final 1", teams: [null, classes[6]], winner: null, scores: null },
+        SF2: { id: "SF2", name: "Semi-Final 2", teams: [null, classes[7]], winner: null, scores: null },
+        FINAL: { id: "FINAL", name: "Grand Final 🏆", teams: [null, null], winner: null, scores: null }
+      };
+    }
+
+    function isValidBracket(b) {
+      return Boolean(b) && typeof b === "object" &&
+        ["Q1", "Q2", "SF1", "SF2", "FINAL"].every(k => b[k] && Array.isArray(b[k].teams)) &&
+        typeof b.bye1 === "string" && typeof b.bye2 === "string";
+    }
+
+    function loadBracket() {
+      try {
+        const b = JSON.parse(lsGet(STORAGE_BRACKET));
+        if (isValidBracket(b)) return b;
+      } catch (e) {}
+      return defaultBracket();
+    }
+
+    function saveBracket(b) {
+      lsSet(STORAGE_BRACKET, JSON.stringify(b));
+    }
+
+    function roomEnvelope(room) {
+      return { type: "room_state", pin: room.pin, room, hostNow: Date.now() };
+    }
+
+    function saveRoomToStore(room) {
+      if (!room || !room.pin) return;
+      const env = roomEnvelope(room);
+      lsSet(STORAGE_ROOM_PREFIX + room.pin, JSON.stringify({ room, ts: env.hostNow }));
+      if (bc) { try { bc.postMessage(env); } catch (e) {} }
+      hostConns.forEach(conn => safeSend(conn, env));
+    }
+
+    function loadRoomFromStore(pin) {
+      try {
+        const raw = lsGet(STORAGE_ROOM_PREFIX + pin);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (data && data.room && Date.now() - (data.ts || 0) < ROOM_MAX_AGE_MS) return data.room;
+      } catch (e) {}
+      return null;
+    }
+
+    function removeRoomFromStore(pin) {
+      if (pin) lsDel(STORAGE_ROOM_PREFIX + pin);
+    }
+
+    function purgeOldRooms() {
+      try {
+        const dead = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k || !k.startsWith(STORAGE_ROOM_PREFIX)) continue;
+          let fresh = false;
+          try {
+            const d = JSON.parse(localStorage.getItem(k));
+            fresh = Boolean(d && d.room && d.ts && Date.now() - d.ts < ROOM_MAX_AGE_MS);
+          } catch (e) {}
+          if (!fresh) dead.push(k);
+        }
+        dead.forEach(k => localStorage.removeItem(k));
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       4. APPLICATION STATE & SMALL HELPERS
+       ========================================================================= */
+    const state = {
+      screen: "home",
+      bracket: loadBracket(),
+      pin: null,
+      room: null,
+      myTeamIdx: null,
+      timerHandle: null,
+      timeLeft: 0,
+      playerTimerHandle: null,
+      playerTimeLeft: 0,
+      orderIdx: [],
+      singleActiveTeam: 0,
+      turnStartTs: 0,
+      joinPinInput: "",
+      joinPreview: null,
+      joinSearching: false,
+      joinToken: 0,
+      netStatus: "idle", // "idle" | "connecting" | "online" | "local"
+      clockOffset: 0,    // host clock minus this device's clock (ms)
+      mySubmittedKey: null,
+      pendingAnswer: null,
+      hostClosed: false,
+      customBaseUrl: lsGet(STORAGE_CUSTOM_URL) || ""
+    };
+
+    const root = document.getElementById("app-root");
+
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[s]));
+    }
+
+    function fmtPin(pin) {
+      const s = String(pin || "").replace(/\D/g, "");
+      return s.length === 6 ? `${s.slice(0, 3)} ${s.slice(3)}` : s;
+    }
+
+    function randomPin() {
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    function qKey(room) {
+      return room.isSD ? `sd${room.sdIdx}` : `q${room.qIdx}`;
+    }
+
+    function phaseKey(room) {
+      return room ? `${room.pin}|${room.phase}|${qKey(room)}` : "";
+    }
+
+    function toast(msg, type = "") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `show ${type}`;
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.className = ""; }, 2800);
+    }
+
+    function copyText(text, successMsg) {
+      const fallback = () => {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          toast(successMsg || "Copied!", "success");
+        } catch (e) {
+          toast("Copy failed", "error");
+        }
+        document.body.removeChild(ta);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => toast(successMsg || "Copied!", "success"), fallback);
+      } else {
+        fallback();
+      }
+    }
+
+    let confirmCb = null;
+    function showConfirm(title, msg, cb, okLabel = "Confirm") {
+      document.getElementById("confirm-title").textContent = title;
+      document.getElementById("confirm-msg").textContent = msg;
+      document.getElementById("confirm-ok").textContent = okLabel;
+      confirmCb = cb;
+      document.getElementById("confirm-modal").classList.add("open");
+    }
+
+    function isLocalPreviewUrl() {
+      if (state.customBaseUrl) return false;
+      if (!/^https?:/i.test(location.href || "")) return true;
+      return /^(localhost|127\.|0\.0\.0\.0|\[::1\])/i.test(location.hostname || "");
+    }
+
+    function shareLink(pin) {
+      const base = state.customBaseUrl || (/^https?:/i.test(location.href || "") ? location.href : "");
+      if (base) {
+        try {
+          const u = new URL(base);
+          u.searchParams.set("pin", String(pin));
+          u.hash = "";
+          return u.toString();
+        } catch (e) {}
+      }
+      return `PIN: ${pin}`;
+    }
+
+    function openQrZoomModal() {
+      if (!state.pin) return;
+      const url = shareLink(state.pin);
+      document.getElementById("qr-modal-pin").textContent = fmtPin(state.pin);
+      document.getElementById("qr-modal-url").textContent = url;
+      QRGen.drawToCanvas(document.getElementById("qr-zoom-canvas"), url, 320);
+      document.getElementById("qr-zoom-modal").classList.add("open");
+    }
+
+    function openEditLinkModal() {
+      const inp = document.getElementById("edit-link-input");
+      const currentHttp = /^https?:/i.test(location.href) ? location.href.split(/[?#]/)[0] : "";
+      inp.value = state.customBaseUrl || currentHttp;
+      document.getElementById("edit-link-modal").classList.add("open");
+      inp.focus();
+    }
+
+    function updateHeader() {
+      const badge = document.getElementById("header-pin-badge");
+      const val = document.getElementById("header-pin-val");
+      const exitBtn = document.getElementById("btn-exit");
+      const netPill = document.getElementById("net-pill");
+
+      const inLiveMatch = Boolean(state.pin && state.room && state.room.mode === "live" && (state.screen === "host" || state.screen === "player"));
+      if (inLiveMatch) {
+        badge.classList.add("show");
+        val.textContent = fmtPin(state.pin);
+        netPill.classList.add("show");
+        const labels = { online: "🟢 Live Multi-Device", connecting: "🟡 Connecting...", local: "🔵 Same-Device Sync", idle: "⚪ Offline" };
+        netPill.textContent = labels[state.netStatus] || labels.idle;
+      } else {
+        badge.classList.remove("show");
+        netPill.classList.remove("show");
+      }
+      exitBtn.style.display = state.screen === "home" ? "none" : "inline-block";
+    }
+
+    function getTeamList(room) {
+      return room ? room.teams || [] : [];
+    }
+
+    function getCurrentQ(room) {
+      if (!room) return null;
+      if (room.isSD) return QUESTION_BANK.SD[room.sdIdx % QUESTION_BANK.SD.length];
+      const set = QUESTION_BANK[room.matchId] || QUESTION_BANK.Q1;
+      return set[room.qIdx];
+    }
+
+    function tiedLeaders(room) {
+      const teams = getTeamList(room);
+      if (!teams.length) return [];
+      const top = Math.max(...teams.map(t => t.score));
+      return teams.filter(t => t.score === top);
+    }
+
+    /* ----- Word-order helpers: real scrambling + accepted alternatives ----- */
+    function hashStr(s) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function normSentence(s) {
+      return String(s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function acceptedAnswers(q) {
+      return [q.ans, ...(q.alts || [])].map(normSentence);
+    }
+
+    function isAnswerCorrect(q, val) {
+      if (q.type === "mc") return val !== "" && val !== null && Number(val) === q.ans;
+      return acceptedAnswers(q).includes(normSentence(val));
+    }
+
+    // Same scramble on the teacher screen and every student device (seeded by PIN + question).
+    function bankOrder(q, room) {
+      const n = q.words.length;
+      const rand = mulberry32(hashStr(`${room ? room.pin : ""}|${room ? qKey(room) : ""}|${q.ans}`));
+      const order = Array.from({ length: n }, (_, i) => i);
+      for (let i = n - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      const ok = acceptedAnswers(q);
+      for (let tries = 0; tries < n && ok.includes(normSentence(order.map(i => q.words[i]).join(" "))); tries++) {
+        order.push(order.shift());
+      }
+      return order;
+    }
+
+    function answerLabel(q, t) {
+      if (t.sitOut) return "👀 Not in tie-break";
+      if (t.noAnswer || t.lastAns === null || t.lastAns === "") return "⏰ No answer";
+      if (q.type === "mc") {
+        const i = Number(t.lastAns);
+        return `${SHAPES[i] || ""} ${q.opts[i] ?? "?"}`;
+      }
+      return `“${t.lastAns}”`;
+    }
+
+    /* =========================================================================
+       5. LIVE PEERJS NETWORKING (host + students, with auto-reconnect)
+       ========================================================================= */
+    let peerInstance = null;
+    const hostConns = new Set();
+    let studentConn = null;
+    let studentReconnectTimer = null;
+    let hostRetryTimer = null;
+
+    function safeSend(conn, msg) {
+      if (conn && conn.open) {
+        try { conn.send(msg); } catch (e) {}
+      }
+    }
+
+    function destroyPeer() {
+      clearTimeout(studentReconnectTimer);
+      studentReconnectTimer = null;
+      clearTimeout(hostRetryTimer);
+      hostRetryTimer = null;
+      const conns = Array.from(hostConns);
+      hostConns.clear();
+      const sc = studentConn;
+      studentConn = null;
+      const p = peerInstance;
+      peerInstance = null;
+      conns.forEach(c => { try { c.close(); } catch (e) {} });
+      if (sc) { try { sc.close(); } catch (e) {} }
+      if (p) { try { p.destroy(); } catch (e) {} }
+      state.netStatus = "idle";
+      updateHeader();
+    }
+
+    /* ---------------- HOST ---------------- */
+    function initHostPeer(pin, attempt = 0) {
+      destroyPeer();
+      if (typeof Peer === "undefined") {
+        state.netStatus = "local";
+        updateHeader();
+        toast("Live network library didn't load — only same-device tabs can join.", "error");
+        return;
+      }
+      state.netStatus = "connecting";
+      updateHeader();
+
+      let p;
+      try {
+        p = new Peer(PEER_PREFIX + pin, { debug: 0 });
+      } catch (e) {
+        state.netStatus = "local";
+        updateHeader();
+        return;
+      }
+      peerInstance = p;
+      const isCurrent = () => p === peerInstance && !p.destroyed;
+      const stillHosting = () => state.screen === "host" && state.pin === pin && peerInstance === p;
+
+      p.on("open", () => {
+        if (!isCurrent()) return;
+        state.netStatus = "online";
+        updateHeader();
+      });
+
+      // Lost the signalling server (Wi-Fi blip, laptop sleep): reconnect so new students can still join.
+      p.on("disconnected", () => {
+        if (!isCurrent()) return;
+        state.netStatus = "connecting";
+        updateHeader();
+        clearTimeout(hostRetryTimer);
+        hostRetryTimer = setTimeout(() => {
+          if (isCurrent() && p.disconnected) { try { p.reconnect(); } catch (e) {} }
+        }, 2000);
+      });
+
+      p.on("connection", (conn) => {
+        if (!isCurrent()) { try { conn.close(); } catch (e) {} return; }
+        hostConns.add(conn);
+        conn.on("open", () => { if (state.room) safeSend(conn, roomEnvelope(state.room)); });
+        conn.on("data", handleHostMessage);
+        conn.on("close", () => hostConns.delete(conn));
+        conn.on("error", () => hostConns.delete(conn));
+      });
+
+      p.on("error", (err) => {
+        if (p !== peerInstance) return;
+        const type = err && err.type;
+
+        if (type === "unavailable-id") {
+          // A resumed match: the old tab may still hold the PIN for a few seconds — retry it.
+          if (state.room && state.room.phase !== "lobby" && attempt < 5) {
+            state.netStatus = "connecting";
+            updateHeader();
+            hostRetryTimer = setTimeout(() => { if (stillHosting()) initHostPeer(pin, attempt + 1); }, 3000);
+          } else if (state.room && state.screen === "host") {
+            changeHostPin();
+          }
+          return;
+        }
+
+        if (type === "network" || type === "disconnected") {
+          state.netStatus = "connecting";
+          updateHeader();
+          clearTimeout(hostRetryTimer);
+          hostRetryTimer = setTimeout(() => {
+            if (isCurrent() && p.disconnected) { try { p.reconnect(); } catch (e) {} }
+          }, 3000);
+          return;
+        }
+
+        if (type === "server-error" || type === "socket-error" || type === "socket-closed") {
+          state.netStatus = "connecting";
+          updateHeader();
+          clearTimeout(hostRetryTimer);
+          hostRetryTimer = setTimeout(() => { if (stillHosting()) initHostPeer(pin, 0); }, 3000);
+          return;
+        }
+
+        if (type === "browser-incompatible") {
+          state.netStatus = "local";
+          updateHeader();
+        }
+      });
+    }
+
+    function changeHostPin() {
+      const room = cloneObj(state.room);
+      removeRoomFromStore(room.pin);
+      room.pin = randomPin();
+      state.pin = room.pin;
+      lsSet(STORAGE_HOST_ACTIVE, room.pin);
+      pushRoomUpdate(room);
+      initHostPeer(room.pin);
+      toast("🔄 New PIN created — students should scan the new QR code.", "error");
+    }
+
+    function handleHostMessage(msg) {
+      if (!msg || typeof msg !== "object" || state.screen !== "host" || !state.room) return;
+      if (msg.pin && String(msg.pin) !== String(state.pin)) return;
+      const idx = Number(msg.teamIdx);
+      if (msg.type === "player_join") {
+        const t = state.room.teams[idx];
+        if (!t || t.joined) return;
+        const room = cloneObj(state.room);
+        room.teams[idx].joined = true;
+        SFX.correct();
+        toast(`✓ ${t.name} joined!`, "success");
+        pushRoomUpdate(room);
+      } else if (msg.type === "player_answer") {
+        recordTeamAnswer(idx, msg.answer, msg.qKey);
+      }
+    }
+
+    // Host leaves a match: tell students, then close everything.
+    function endHostSession() {
+      stopTimer();
+      const pin = state.pin;
+      const conns = Array.from(hostConns);
+      hostConns.clear();
+      const p = peerInstance;
+      peerInstance = null;
+      clearTimeout(hostRetryTimer);
+      const msg = { type: "host_closed", pin };
+      conns.forEach(c => safeSend(c, msg));
+      if (bc && pin) { try { bc.postMessage(msg); } catch (e) {} }
+      setTimeout(() => {
+        conns.forEach(c => { try { c.close(); } catch (e) {} });
+        if (p) { try { p.destroy(); } catch (e) {} }
+      }, 700);
+      removeRoomFromStore(pin);
+      lsDel(STORAGE_HOST_ACTIVE);
+      state.netStatus = "idle";
+      state.pin = null;
+      state.room = null;
+      state.orderIdx = [];
+    }
+
+    /* ---------------- STUDENT ---------------- */
+    function connectStudentToPin(pin, onFound, onNotFound) {
+      // 1. Same device / same browser (another tab is hosting)
+      const localRoom = loadRoomFromStore(pin);
+      if (localRoom && localRoom.mode === "live") {
+        destroyPeer();
+        state.netStatus = "local";
+        state.clockOffset = 0;
+        onFound(localRoom);
+        return;
+      }
+
+      // 2. Any other device via PeerJS WebRTC
+      if (typeof Peer === "undefined") {
+        onNotFound();
+        return;
+      }
+
+      destroyPeer();
+      state.netStatus = "connecting";
+      let resolved = false;
+      let timeout = null;
+      const fail = () => {
+        if (resolved) return;
+        resolved = true;
+        clearTimeout(timeout);
+        destroyPeer();
+        onNotFound();
+      };
+      timeout = setTimeout(fail, 12000);
+
+      let p;
+      try {
+        p = new Peer(undefined, { debug: 0 });
+      } catch (e) {
+        fail();
+        return;
+      }
+      peerInstance = p;
+
+      p.on("open", () => {
+        if (p !== peerInstance) return;
+        openConnToHost(pin, (room) => {
+          if (resolved) return false;
+          resolved = true;
+          clearTimeout(timeout);
+          state.netStatus = "online";
+          onFound(room);
+          return true;
+        });
+      });
+      p.on("disconnected", () => {
+        setTimeout(() => {
+          if (p === peerInstance && !p.destroyed && p.disconnected) { try { p.reconnect(); } catch (e) {} }
+        }, 1500);
+      });
+      p.on("error", () => {
+        if (p !== peerInstance) return;
+        if (!resolved) { fail(); return; }
+        if (state.screen === "player") scheduleStudentReconnect(4000);
+      });
+    }
+
+    function openConnToHost(pin, onFirstRoom) {
+      const p = peerInstance;
+      if (!p || p.destroyed) return;
+      const prev = studentConn;
+      studentConn = null;
+      if (prev) { try { prev.close(); } catch (e) {} }
+
+      let conn;
+      try {
+        conn = p.connect(PEER_PREFIX + pin, { reliable: true });
+      } catch (e) {
+        return;
+      }
+      if (!conn) return;
+      studentConn = conn;
+      let first = true;
+
+      conn.on("open", () => {
+        if (studentConn !== conn) return;
+        clearTimeout(studentReconnectTimer);
+        if (state.screen === "player" && state.pin === pin && state.myTeamIdx !== null) {
+          // Re-announce our class after a reconnect, and re-send an answer that may have been lost.
+          safeSend(conn, { type: "player_join", pin, teamIdx: state.myTeamIdx });
+          const pa = state.pendingAnswer;
+          if (pa && state.room && state.room.phase === "question" && pa.qKey === qKey(state.room)) safeSend(conn, pa);
+          state.netStatus = "online";
+          updateHeader();
+        }
+      });
+
+      conn.on("data", (msg) => {
+        if (studentConn !== conn || !msg || typeof msg !== "object") return;
+        if (msg.type === "host_closed") { handleHostClosed(); return; }
+        if (msg.type !== "room_state" || !msg.room) return;
+        if (typeof msg.hostNow === "number") state.clockOffset = msg.hostNow - Date.now();
+        if (first) {
+          first = false;
+          if (onFirstRoom && onFirstRoom(msg.room)) return;
+        }
+        receiveRoomAsStudent(msg.room);
+      });
+
+      const lost = () => {
+        if (studentConn !== conn) return;
+        studentConn = null;
+        onStudentConnLost();
+      };
+      conn.on("close", lost);
+      conn.on("error", lost);
+    }
+
+    function receiveRoomAsStudent(room) {
+      if (state.screen === "player" && state.pin === room.pin) {
+        handleIncomingPlayerRoom(room);
+      } else if (state.screen === "join" && state.joinPreview && state.joinPreview.pin === room.pin) {
+        state.joinPreview = room;
+        render();
+      }
+    }
+
+    function onStudentConnLost() {
+      if (state.screen !== "player" || state.hostClosed || state.netStatus === "local") return;
+      state.netStatus = "connecting";
+      updateHeader();
+      if (state.room && state.room.phase === "podium") return;
+      toast("📶 Connection lost — reconnecting...", "error");
+      scheduleStudentReconnect(1500);
+    }
+
+    function scheduleStudentReconnect(delay = 3000) {
+      clearTimeout(studentReconnectTimer);
+      studentReconnectTimer = setTimeout(studentReconnect, delay);
+    }
+
+    function studentReconnect() {
+      if (state.screen !== "player" || state.hostClosed || !state.pin || state.netStatus === "local") return;
+      if (studentConn && studentConn.open) return;
+      if (typeof Peer === "undefined") return;
+      const pin = state.pin;
+      const p0 = peerInstance;
+
+      if (p0 && !p0.destroyed && p0.open) {
+        openConnToHost(pin, null);
+      } else {
+        const sc = studentConn;
+        studentConn = null;
+        if (sc) { try { sc.close(); } catch (e) {} }
+        peerInstance = null;
+        if (p0) { try { p0.destroy(); } catch (e) {} }
+        let p;
+        try {
+          p = new Peer(undefined, { debug: 0 });
+        } catch (e) {
+          scheduleStudentReconnect(5000);
+          return;
+        }
+        peerInstance = p;
+        p.on("open", () => { if (p === peerInstance) openConnToHost(pin, null); });
+        p.on("error", () => { if (p === peerInstance && state.screen === "player") scheduleStudentReconnect(4000); });
+        p.on("disconnected", () => {
+          setTimeout(() => {
+            if (p === peerInstance && !p.destroyed && p.disconnected) { try { p.reconnect(); } catch (e) {} }
+          }, 1500);
+        });
+      }
+      // Watchdog: keep trying until the connection is open again.
+      scheduleStudentReconnect(7000);
+    }
+
+    function sendToHost(msg) {
+      if (studentConn && studentConn.open) {
+        try { studentConn.send(msg); } catch (e) {}
+      }
+      if (bc) { try { bc.postMessage(msg); } catch (e) {} }
+    }
+
+    function handleHostClosed() {
+      if (state.screen !== "player") return;
+      state.hostClosed = true;
+      clearTimeout(studentReconnectTimer);
+      stopPlayerTimer();
+      if (state.room && state.room.phase === "podium") {
+        destroyPeer();
+        return;
+      }
+      toast("The teacher ended this match.", "error");
+      leaveToHome();
+    }
+
+    function handleIncomingPlayerRoom(newRoom) {
+      if (!newRoom) return;
+      const prevKey = phaseKey(state.room);
+      state.room = newRoom;
+      if (prevKey !== phaseKey(newRoom)) {
+        state.orderIdx = [];
+        if (newRoom.phase === "question") {
+          startPlayerTimer(newRoom);
+        } else {
+          stopPlayerTimer();
+          const me = newRoom.teams[state.myTeamIdx];
+          if (newRoom.phase === "reveal" && me && !me.sitOut) {
+            me.lastCorrect ? SFX.correct() : SFX.wrong();
+          }
+          if (newRoom.phase === "podium") {
+            SFX.fanfare();
+            launchConfetti();
+          }
+        }
+      }
+      render();
+    }
+
+    function joinAsTeam(room, idx) {
+      state.pin = room.pin;
+      state.room = room;
+      state.myTeamIdx = idx;
+      state.screen = "player";
+      state.hostClosed = false;
+      state.mySubmittedKey = null;
+      state.pendingAnswer = null;
+      state.orderIdx = [];
+      ssSet(STORAGE_MYTEAM_PREFIX + room.pin, String(idx));
+      sendToHost({ type: "player_join", pin: room.pin, teamIdx: idx });
+      if (room.phase === "question") startPlayerTimer(room);
+      SFX.correct();
+      render();
+    }
+
+    function leaveToHome() {
+      stopTimer();
+      stopPlayerTimer();
+      if (state.screen === "player" && state.pin) ssDel(STORAGE_MYTEAM_PREFIX + state.pin);
+      destroyPeer();
+      state.screen = "home";
+      state.pin = null;
+      state.room = null;
+      state.joinPreview = null;
+      state.joinSearching = false;
+      state.joinToken++;
+      state.myTeamIdx = null;
+      state.mySubmittedKey = null;
+      state.pendingAnswer = null;
+      state.hostClosed = false;
+      state.orderIdx = [];
+      try {
+        const u = new URL(location.href);
+        if (u.searchParams.has("pin")) {
+          u.searchParams.delete("pin");
+          history.replaceState(null, "", u.toString());
+        }
+      } catch (e) {}
+      render();
+    }
+
+    /* =========================================================================
+       6. HOST MATCH LOGIC
+       ========================================================================= */
+    function pushRoomUpdate(updated) {
+      state.room = updated;
+      saveRoomToStore(updated);
+      render();
+    }
+
+    function resetTurn(t) {
+      t.lastAns = null;
+      t.lastCorrect = false;
+      t.lastPts = 0;
+      t.lastMs = 0;
+      t.noAnswer = false;
+      t.sitOut = false;
+    }
+
+    function createMatchRoom(matchId, mode) {
+      const m = state.bracket[matchId];
+      if (!m || m.teams.some(t => !t)) {
+        toast("This match is still locked!", "error");
+        return;
+      }
+      stopTimer();
+      stopPlayerTimer();
+      const pin = randomPin();
+      const teams = m.teams.map((cls, i) => {
+        const t = {
+          idx: i,
+          name: `Class ${cls}`,
+          cls,
+          emoji: TEAM_THEMES[i % TEAM_THEMES.length].emoji,
+          color: TEAM_THEMES[i % TEAM_THEMES.length].color,
+          joined: mode === "single",
+          score: 0,
+          correctCount: 0,
+          totalTimeMs: 0
+        };
+        resetTurn(t);
+        return t;
+      });
+      const room = {
+        pin,
+        matchId,
+        matchName: m.name,
+        mode,
+        phase: "lobby",
+        qIdx: 0,
+        isSD: false,
+        sdIdx: 0,
+        sdTeams: null,
+        mcTime: 20,
+        orderTime: 30,
+        qStartTs: 0,
+        qDuration: 20,
+        teams
+      };
+      state.pin = pin;
+      state.room = room;
+      state.screen = "host";
+      state.orderIdx = [];
+      lsSet(STORAGE_HOST_ACTIVE, pin);
+      saveRoomToStore(room);
+      if (mode === "live") initHostPeer(pin);
+      else destroyPeer();
+      render();
+    }
+
+    function hostStartQuestion(qIdx, isSD = false, sdIdx = 0, sdTeams = null) {
+      stopTimer();
+      const room = cloneObj(state.room);
+      room.phase = "question";
+      room.qIdx = qIdx;
+      room.isSD = isSD;
+      room.sdIdx = sdIdx;
+      room.sdTeams = isSD ? (sdTeams || room.sdTeams || room.teams.map(t => t.idx)) : null;
+      const q = getCurrentQ(room);
+      room.qDuration = q.type === "mc" ? room.mcTime : room.orderTime;
+      room.qStartTs = Date.now();
+      room.teams.forEach(t => {
+        resetTurn(t);
+        // Sudden death is only for the tied leaders; other classes sit it out.
+        if (isSD && !room.sdTeams.includes(t.idx)) {
+          t.sitOut = true;
+          t.lastAns = "";
+        }
+      });
+      state.orderIdx = [];
+      const firstActive = room.teams.findIndex(t => t.lastAns === null);
+      state.singleActiveTeam = firstActive === -1 ? 0 : firstActive;
+      state.turnStartTs = room.qStartTs;
+      state.timeLeft = room.qDuration;
+      pushRoomUpdate(room);
+      startHostTimer();
+    }
+
+    function startHostTimer() {
+      stopTimer();
+      state.timerHandle = setInterval(hostTimerTick, 200);
+    }
+
+    function hostTimerTick() {
+      const room = state.room;
+      if (!room || room.phase !== "question" || state.screen !== "host") { stopTimer(); return; }
+      // Single-screen: every class gets its own full timer for its turn.
+      const base = room.mode === "single" ? state.turnStartTs : room.qStartTs;
+      const rem = Math.max(0, room.qDuration - Math.floor((Date.now() - base) / 1000));
+      if (rem !== state.timeLeft) {
+        state.timeLeft = rem;
+        const ring = document.getElementById("timer-ring");
+        if (ring) {
+          ring.textContent = rem;
+          ring.classList.toggle("urgent", rem <= 5);
+        }
+        if (rem <= 5 && rem > 0) SFX.tick();
+      }
+      if (rem <= 0) {
+        if (room.mode === "single") singleTurnTimeout();
+        else hostRevealAnswer();
+      }
+    }
+
+    function stopTimer() {
+      if (state.timerHandle) {
+        clearInterval(state.timerHandle);
+        state.timerHandle = null;
+      }
+    }
+
+    function singleTurnTimeout() {
+      const room = cloneObj(state.room);
+      const t = room.teams[state.singleActiveTeam];
+      if (t && t.lastAns === null) {
+        t.lastAns = "";
+        t.noAnswer = true;
+        t.lastMs = room.qDuration * 1000;
+      }
+      const next = room.teams.findIndex(tm => tm.lastAns === null);
+      if (next === -1) {
+        hostRevealAnswer(room);
+        return;
+      }
+      SFX.wrong();
+      toast(`⏰ Time's up for ${t ? t.name : "this class"}! Next: ${room.teams[next].name}`, "error");
+      state.singleActiveTeam = next;
+      state.turnStartTs = Date.now();
+      state.timeLeft = room.qDuration;
+      state.orderIdx = [];
+      pushRoomUpdate(room);
+    }
+
+    function startPlayerTimer(room) {
+      stopPlayerTimer();
+      const qStart = typeof room.qStartTs === "number" && room.qStartTs > 0 ? room.qStartTs - (state.clockOffset || 0) : Date.now();
+      const compute = () => {
+        const elapsed = Math.max(0, Date.now() - qStart);
+        return Math.max(0, room.qDuration - Math.floor(elapsed / 1000));
+      };
+      state.playerTimeLeft = compute();
+      state.playerTimerHandle = setInterval(() => {
+        if (!state.room || state.room.phase !== "question") { stopPlayerTimer(); return; }
+        const rem = compute();
+        if (rem !== state.playerTimeLeft) {
+          state.playerTimeLeft = rem;
+          const ring = document.getElementById("player-timer-ring");
+          if (ring) {
+            ring.textContent = rem;
+            ring.classList.toggle("urgent", rem <= 5);
+          }
+          if (rem <= 5 && rem > 0) SFX.tick();
+          if (rem <= 0) {
+            stopPlayerTimer();
+            render();
+          }
+        }
+      }, 200);
+    }
+
+    function stopPlayerTimer() {
+      if (state.playerTimerHandle) {
+        clearInterval(state.playerTimerHandle);
+        state.playerTimerHandle = null;
+      }
+    }
+
+    function recordTeamAnswer(teamIdx, answerValue, key) {
+      if (!state.room || state.room.phase !== "question") return;
+      if (key && key !== qKey(state.room)) return; // late answer for an older question
+      if (answerValue === null || answerValue === undefined) return;
+      const room = cloneObj(state.room);
+      const t = room.teams[teamIdx];
+      if (!t || t.lastAns !== null) return;
+
+      const q = getCurrentQ(room);
+      const base = room.mode === "single" ? state.turnStartTs : room.qStartTs;
+      const elapsedMs = Math.max(200, Date.now() - base);
+      const maxMs = room.qDuration * 1000;
+      const ratio = Math.max(0, Math.min(1, 1 - elapsedMs / maxMs));
+
+      const isCorrect = isAnswerCorrect(q, answerValue);
+      const pts = isCorrect ? Math.round(500 + 500 * ratio) : 0;
+      t.lastAns = answerValue;
+      t.lastCorrect = isCorrect;
+      t.lastPts = pts;
+      t.lastMs = elapsedMs;
+      if (isCorrect) {
+        t.score += pts;
+        t.correctCount += 1;
+        t.totalTimeMs += elapsedMs;
+      }
+
+      const allDone = room.teams.every(tm => tm.lastAns !== null);
+      if (room.mode === "single" && !allDone) {
+        const next = room.teams.findIndex(tm => tm.lastAns === null);
+        state.singleActiveTeam = next;
+        state.turnStartTs = Date.now();
+        state.timeLeft = room.qDuration;
+        state.orderIdx = [];
+        toast(`✓ ${t.name} locked in! Next: ${room.teams[next].name}`, "success");
+      }
+
+      pushRoomUpdate(room);
+
+      if (allDone) {
+        stopTimer();
+        const pin = room.pin;
+        setTimeout(() => {
+          if (state.room && state.room.pin === pin && state.room.phase === "question") hostRevealAnswer();
+        }, 450);
+      }
+    }
+
+    function hostRevealAnswer(baseRoom) {
+      stopTimer();
+      const src = baseRoom || state.room;
+      if (!src || src.phase !== "question") return;
+      const room = cloneObj(src);
+      room.phase = "reveal";
+      room.teams.forEach(t => { if (t.lastAns === null) t.noAnswer = true; });
+      SFX.correct();
+      pushRoomUpdate(room);
+    }
+
+    function hostShowScoreboard() {
+      const room = cloneObj(state.room);
+      room.phase = "scoreboard";
+      SFX.click();
+      pushRoomUpdate(room);
+    }
+
+    function hostNextStep() {
+      const room = state.room;
+      if (!room) return;
+      const set = QUESTION_BANK[room.matchId] || QUESTION_BANK.Q1;
+      const nextIdx = room.qIdx + 1;
+
+      if (!room.isSD && nextIdx < set.length) {
+        hostStartQuestion(nextIdx, false, 0);
+        return;
+      }
+
+      const tied = tiedLeaders(room);
+      if (tied.length >= 2) {
+        toast(`⚡ TIE: ${tied.map(t => t.name).join(" vs ")} — Sudden Death!`, "error");
+        hostStartQuestion(room.qIdx, true, room.isSD ? room.sdIdx + 1 : 0, tied.map(t => t.idx));
+        return;
+      }
+
+      const sorted = [...room.teams].sort((a, b) => b.score - a.score);
+      const updated = cloneObj(room);
+      updated.phase = "podium";
+      const winnerCls = sorted[0].cls;
+      const b = cloneObj(state.bracket);
+      b[room.matchId].winner = winnerCls;
+      b[room.matchId].scores = sorted.map(t => `${t.cls}: ${t.score}`);
+      if (room.matchId === "Q1") {
+        b.SF1.teams[0] = winnerCls;
+        b.SF1.winner = null;
+        b.SF1.scores = null;
+        b.FINAL.teams[0] = null;
+        b.FINAL.winner = null;
+        b.FINAL.scores = null;
+      }
+      if (room.matchId === "Q2") {
+        b.SF2.teams[0] = winnerCls;
+        b.SF2.winner = null;
+        b.SF2.scores = null;
+        b.FINAL.teams[1] = null;
+        b.FINAL.winner = null;
+        b.FINAL.scores = null;
+      }
+      if (room.matchId === "SF1") {
+        b.FINAL.teams[0] = winnerCls;
+        b.FINAL.winner = null;
+        b.FINAL.scores = null;
+      }
+      if (room.matchId === "SF2") {
+        b.FINAL.teams[1] = winnerCls;
+        b.FINAL.winner = null;
+        b.FINAL.scores = null;
+      }
+      state.bracket = b;
+      saveBracket(b);
+      lsDel(STORAGE_HOST_ACTIVE);
+
+      pushRoomUpdate(updated);
+      SFX.fanfare();
+      launchConfetti();
+    }
+
+    /* ----- Resume a match after an accidental refresh / closed tab ----- */
+    function getResumableHostRoom() {
+      const pin = lsGet(STORAGE_HOST_ACTIVE);
+      if (!pin) return null;
+      const room = loadRoomFromStore(pin);
+      if (!room || room.phase === "podium") return null;
+      return room;
+    }
+
+    function resumeHostRoom(room) {
+      state.pin = room.pin;
+      state.room = room;
+      state.screen = "host";
+      state.orderIdx = [];
+      if (room.mode === "live") initHostPeer(room.pin);
+      else destroyPeer();
+      if (room.phase === "question") {
+        const first = room.teams.findIndex(t => t.lastAns === null);
+        state.singleActiveTeam = first === -1 ? 0 : first;
+        state.turnStartTs = Date.now();
+        const base = room.mode === "single" ? state.turnStartTs : room.qStartTs;
+        state.timeLeft = Math.max(0, room.qDuration - Math.floor((Date.now() - base) / 1000));
+        startHostTimer();
+      }
+      render();
+      toast("✓ Match resumed", "success");
+    }
+
+    /* =========================================================================
+       7. SAME-DEVICE CROSS-TAB SYNC (BroadcastChannel, with storage-event fallback)
+       ========================================================================= */
+    function handleLocalMessage(msg) {
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "room_state" && msg.room) {
+        if (state.netStatus !== "local") return;
+        state.clockOffset = 0;
+        receiveRoomAsStudent(msg.room);
+      } else if (msg.type === "host_closed") {
+        if (state.screen === "player" && state.netStatus === "local" && state.pin === msg.pin) handleHostClosed();
+      } else if (msg.type === "player_join" || msg.type === "player_answer") {
+        handleHostMessage(msg);
+      }
+    }
+
+    if (bc) {
+      bc.onmessage = (e) => handleLocalMessage(e.data);
+    } else {
+      window.addEventListener("storage", (e) => {
+        if (!e.key || !e.key.startsWith(STORAGE_ROOM_PREFIX) || !e.newValue) return;
+        try {
+          const d = JSON.parse(e.newValue);
+          if (d && d.room) handleLocalMessage({ type: "room_state", pin: d.room.pin, room: d.room });
+        } catch (err) {}
+      });
+    }
+
+    /* =========================================================================
+       8. RENDERERS
+       ========================================================================= */
+    function render() {
+      updateHeader();
+      if (state.screen === "home") renderHome();
+      else if (state.screen === "bracket") renderBracket();
+      else if (state.screen === "host") renderHost();
+      else if (state.screen === "join") renderJoin();
+      else if (state.screen === "player") renderPlayer();
+    }
+
+    function renderHome() {
+      const resumable = getResumableHostRoom();
+      root.innerHTML = `
+        <div style="width:100%;max-width:860px;text-align:center;margin-top:16px;">
+          ${resumable ? `
+            <div class="glass-card" style="margin-bottom:20px;border:2px solid var(--gold);text-align:left;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
+              <div>
+                <div style="font-weight:900;color:#fde047;font-size:12px;letter-spacing:0.06em;">⏸️ MATCH IN PROGRESS • مباراة لم تكتمل</div>
+                <div style="font-weight:800;font-size:15px;margin-top:4px;">${esc(resumable.matchName)} — ${resumable.mode === "live" ? `PIN ${fmtPin(resumable.pin)}` : "Single Screen"}</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="btn-resume" class="btn-3d btn-green" style="padding:10px 16px;font-size:13px;">▶ Resume / متابعة</button>
+                <button id="btn-discard" class="btn-3d btn-ghost" style="padding:10px 16px;font-size:13px;">✕ Discard</button>
+              </div>
+            </div>
+          ` : ""}
+          <div class="pill-tag">🇴🇲 OMAN GRADE 7A • UNITS 1 &amp; 2 GRAMMAR</div>
+          <h1 style="font-size:clamp(30px,6vw,54px);font-weight:900;line-height:1.1;margin-bottom:12px;">
+            Grammar Arena<br/><span style="color:#fde047;">بطولة خروج المغلوب</span>
+          </h1>
+          <p style="color:#e9d5ff;font-size:clamp(14px,2.2vw,18px);max-width:620px;margin:0 auto 28px;line-height:1.5;">
+            8-Class Knockout League (7/1 to 7/8) • Simultaneous Kahoot-style live quiz with QR Code, Game PIN, Multiple Choice, and Word Ordering!
+          </p>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:24px;">
+            <div class="glass-card" style="text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+              <div>
+                <div style="font-size:34px;margin-bottom:8px;">🏆</div>
+                <h2 style="font-size:22px;font-weight:900;margin-bottom:6px;">Teacher / Host Mode</h2>
+                <p style="color:#e9d5ff;font-size:14px;margin:0;line-height:1.45;">
+                  Open the 8-Class Knockout Bracket, run Random Draw, host Live QR + PIN matches across phones/tablets, or play Single-Screen on the classroom board.
+                </p>
+              </div>
+              <button id="go-bracket" class="btn-3d btn-gold" style="width:100%;padding:14px;font-size:15px;">
+                Open Knockout Bracket →
+              </button>
+            </div>
+
+            <div class="glass-card" style="text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+              <div>
+                <div style="font-size:34px;margin-bottom:8px;">📱</div>
+                <h2 style="font-size:22px;font-weight:900;margin-bottom:6px;">Student Team Join</h2>
+                <p style="color:#e9d5ff;font-size:14px;margin:0;line-height:1.45;">
+                  Scan the teacher's QR Code or enter the 6-digit Game PIN from any phone, tablet, or laptop to join as your class team!
+                </p>
+              </div>
+              <button id="go-join" class="btn-3d btn-green" style="width:100%;padding:14px;font-size:15px;">
+                Join with PIN / دخول بالرمز →
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById("go-bracket").onclick = () => { SFX.click(); state.screen = "bracket"; render(); };
+      document.getElementById("go-join").onclick = () => { SFX.click(); state.screen = "join"; render(); };
+      if (resumable) {
+        document.getElementById("btn-resume").onclick = () => { SFX.click(); resumeHostRoom(resumable); };
+        document.getElementById("btn-discard").onclick = () => {
+          showConfirm("Discard match?", `${resumable.matchName} will be cancelled. The bracket keeps all completed results.`, () => {
+            removeRoomFromStore(resumable.pin);
+            lsDel(STORAGE_HOST_ACTIVE);
+            render();
+          }, "Discard");
+        };
+      }
+    }
+
+    function matchCardHTML(m, byeCls = null) {
+      const unlocked = m.teams.every(t => t !== null);
+      const isDone = Boolean(m.winner);
+      const slots = m.teams.map((cls, idx) => {
+        const isBye = byeCls && cls === byeCls;
+        const isWin = isDone && m.winner === cls;
+        return `
+          <div class="match-slot ${isWin ? "winner" : ""}">
+            <span>${cls ? `${TEAM_THEMES[idx % 3].emoji} Class ${esc(cls)}` : "⏳ Waiting for Winner..."}</span>
+            ${isWin ? "<span>👑 Winner</span>" : (isBye ? `<span class="bye-tag">متأهل تلقائياً • Auto-Q</span>` : "")}
+          </div>
+        `;
+      }).join("");
+
+      const scores = isDone && Array.isArray(m.scores) && m.scores.length ? `
+        <div style="font-size:11px;color:#bbf7d0;font-weight:700;text-align:center;">${m.scores.map(s => esc(s)).join(" • ")}</div>
+      ` : "";
+
+      const actions = unlocked ? `
+        <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;">
+          <button class="btn-3d btn-gold" data-host-live="${m.id}" style="flex:1;padding:10px;font-size:12px;">
+            📡 Live PIN + QR
+          </button>
+          <button class="btn-3d btn-purple" data-host-single="${m.id}" style="flex:1;padding:10px;font-size:12px;">
+            🖥️ Single Screen
+          </button>
+        </div>
+      ` : `<div style="font-size:12px;color:#d8b4fe;text-align:center;font-weight:700;padding:4px 0;">Complete previous round to unlock</div>`;
+
+      return `
+        <div class="match-card ${isDone ? "done" : ""} ${!unlocked ? "locked" : ""}">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:14px;">${esc(m.name)}</strong>
+            <span style="font-size:11px;font-weight:800;color:${isDone ? "#4ade80" : "#fde047"};">${isDone ? "✓ Completed" : (unlocked ? "Ready" : "Locked")}</span>
+          </div>
+          ${slots}
+          ${scores}
+          ${actions}
+        </div>
+      `;
+    }
+
+    function startMatchFromBracket(matchId, mode) {
+      const m = state.bracket[matchId];
+      if (m && m.winner) {
+        showConfirm("Replay this match?", `${m.name} already has a winner (Class ${m.winner}). Playing it again will replace that result and reset any later round that depends on it.`, () => createMatchRoom(matchId, mode), "Replay");
+        return;
+      }
+      createMatchRoom(matchId, mode);
+    }
+
+    function renderBracket() {
+      const b = state.bracket;
+      root.innerHTML = `
+        <div style="width:100%;max-width:1120px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+            <div>
+              <h2 style="font-size:clamp(22px,4vw,30px);font-weight:900;">🏆 8-Class Knockout Bracket • بطولة خروج المغلوب</h2>
+              <div style="font-size:13px;color:#d8b4fe;font-weight:600;">3v3 Qualifiers + 2 Auto-Qualified Classes → Semi-Finals → Grand Final</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btn-arrange" class="btn-3d btn-blue" style="padding:10px 14px;font-size:13px;">✏️ ترتيب الصفوف / Edit Order</button>
+              <button id="btn-draw" class="btn-3d btn-gold" style="padding:10px 14px;font-size:13px;">🎲 Random Draw / قرعة</button>
+              <button id="btn-reset-b" class="btn-3d btn-ghost" style="padding:10px 14px;font-size:13px;">↺ Reset</button>
+            </div>
+          </div>
+
+          ${b.FINAL.winner ? `
+            <div class="champ-banner" style="margin-bottom:18px;">
+              <div style="font-size:13px;font-weight:900;color:#fde047;">🎉 GRADE 7A TOURNAMENT CHAMPION 🎉</div>
+              <div style="font-size:clamp(26px,5vw,38px);font-weight:900;margin-top:4px;">🏆 Class ${esc(b.FINAL.winner)} 🏆</div>
+            </div>
+          ` : ""}
+
+          <div class="bracket-mobile-tabs">
+            <button class="bracket-tab-btn active" data-jump="col-q">Qualifiers</button>
+            <button class="bracket-tab-btn" data-jump="col-sf">Semi-Finals</button>
+            <button class="bracket-tab-btn" data-jump="col-f">Final</button>
+          </div>
+
+          <div class="bracket-grid">
+            <div id="col-q" class="bracket-col">
+              <div class="col-heading">Round 1 — 3-Team Qualifiers</div>
+              ${matchCardHTML(b.Q1)}
+              ${matchCardHTML(b.Q2)}
+            </div>
+            <div id="col-sf" class="bracket-col">
+              <div class="col-heading">Semi-Finals (2 Auto-Qualified)</div>
+              ${matchCardHTML(b.SF1, b.bye1)}
+              ${matchCardHTML(b.SF2, b.bye2)}
+            </div>
+            <div id="col-f" class="bracket-col">
+              <div class="col-heading">Grand Final</div>
+              ${matchCardHTML(b.FINAL)}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll("[data-jump]").forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll("[data-jump]").forEach(x => x.classList.remove("active"));
+          btn.classList.add("active");
+          const el = document.getElementById(btn.dataset.jump);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        };
+      });
+
+      document.querySelectorAll("[data-host-live]").forEach(btn => {
+        btn.onclick = () => { SFX.click(); startMatchFromBracket(btn.dataset.hostLive, "live"); };
+      });
+      document.querySelectorAll("[data-host-single]").forEach(btn => {
+        btn.onclick = () => { SFX.click(); startMatchFromBracket(btn.dataset.hostSingle, "single"); };
+      });
+
+      document.getElementById("btn-arrange").onclick = () => {
+        SFX.click();
+        openArrangeModal();
+      };
+
+      document.getElementById("btn-draw").onclick = () => {
+        showConfirm("Random Draw / قرعة عشوائية", "Shuffle all 8 classes (7/1 to 7/8) and start a fresh bracket? All current results will be cleared.", () => {
+          const arr = [...ALL_CLASSES];
+          for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+          }
+          state.bracket = defaultBracket(arr);
+          saveBracket(state.bracket);
+          toast("🎲 Random Draw Complete!", "success");
+          render();
+        }, "Shuffle");
+      };
+
+      document.getElementById("btn-reset-b").onclick = () => {
+        showConfirm("Reset Tournament", "Reset all matches back to the default 7/1 – 7/8 order? All results will be cleared.", () => {
+          state.bracket = defaultBracket();
+          saveBracket(state.bracket);
+          toast("Tournament Reset!", "success");
+          render();
+        }, "Reset");
+      };
+    }
+
+    function renderHost() {
+      const room = state.room;
+      if (!room) return;
+      if (room.phase === "lobby") renderHostLobby(room);
+      else if (room.phase === "question") renderHostQuestion(room);
+      else if (room.phase === "reveal") renderHostReveal(room);
+      else if (room.phase === "scoreboard") renderScoreboard(room, true);
+      else if (room.phase === "podium") renderPodium(room, true);
+    }
+
+    function renderHostLobby(room) {
+      const teams = getTeamList(room);
+      const joinedCount = teams.filter(t => t.joined).length;
+      const joinUrl = shareLink(room.pin);
+      const showLocalWarn = isLocalPreviewUrl();
+
+      root.innerHTML = `
+        <div style="width:100%;max-width:1040px;">
+          ${room.mode === "live" ? `
+            <div class="kahoot-join-banner">
+              <div class="kj-card kj-info-card">
+                <div class="kj-label">${esc(room.matchName)}</div>
+                <div style="font-weight:900;font-size:15px;line-height:1.35;color:#111827;">
+                  امسح الباركود أو أدخل الرمز<br/>
+                  <span style="font-size:13px;color:#4b5563;font-weight:700;">Scan QR or enter Game PIN</span>
+                </div>
+                <div class="kj-url-box">${esc(joinUrl.length > 56 ? joinUrl.slice(0, 56) + "…" : joinUrl)}</div>
+                ${showLocalWarn ? `
+                  <div class="kj-warn-box">
+                    💡 لفتح الرابط من هواتف الطلاب، استضف الملف على رابط ويب (مثل GitHub Pages أو Netlify) أو اضغط <b>Edit / تعديل</b>.
+                  </div>
+                ` : ""}
+                <div style="display:flex;gap:8px;flex-wrap:wrap;width:100%;">
+                  <button id="btn-copy-link" class="btn-3d btn-purple" style="flex:1;padding:10px 12px;font-size:12px;">🔗 Copy Link / نسخ</button>
+                  <button id="btn-edit-link" class="btn-3d btn-gold" style="padding:10px 12px;font-size:12px;">✏️ Edit / تعديل</button>
+                </div>
+              </div>
+
+              <div class="kj-card">
+                <div class="kj-label">GAME PIN / رمز الدخول</div>
+                <button id="btn-copy-pin" class="kj-pin-btn" title="Click to copy PIN">${fmtPin(room.pin)}</button>
+                <div style="font-size:12px;font-weight:700;color:#6b7280;margin-top:4px;">اضغط على الرمز للنسخ • Tap PIN to copy</div>
+              </div>
+
+              <div class="kj-card">
+                <div id="lobby-qr-trigger" class="kj-qr-wrap" title="Click to Zoom QR">
+                  <canvas id="lobby-qr-canvas" class="kj-qr-canvas" width="170" height="170"></canvas>
+                </div>
+                <button id="btn-zoom-qr" class="kj-zoom-hint">🔍 تكبير الباركود / Zoom QR</button>
+              </div>
+            </div>
+          ` : `
+            <div class="glass-card" style="text-align:center;margin-bottom:20px;">
+              <div class="pill-tag">🖥️ Single-Screen Classroom Mode</div>
+              <h2 style="font-size:clamp(22px,4vw,30px);font-weight:900;">${esc(room.matchName)}</h2>
+              <p style="color:#e9d5ff;margin:6px 0 0;font-size:14px;">All competing classes play on this screen, one after another — each class gets its own full timer.</p>
+            </div>
+          `}
+
+          <div class="status-grid" style="margin-bottom:18px;">
+            ${teams.map(t => `
+              <div class="team-card ${t.joined ? "ready" : ""}">
+                <div style="font-size:36px;margin-bottom:4px;">${t.emoji}</div>
+                <div style="font-family:Montserrat,sans-serif;font-weight:900;font-size:20px;">${esc(t.name)}</div>
+                <div style="font-size:13px;font-weight:800;margin-top:6px;color:${t.joined ? "#4ade80" : "#fde047"};">
+                  ${t.joined ? "✓ Ready to Play!" : "⏳ Waiting to join..."}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="glass-card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+            <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+              <label style="font-size:13px;font-weight:800;">
+                MC Timer:
+                <select id="sel-mc" style="margin-left:6px;padding:7px 10px;border-radius:10px;background:#1e1b4b;color:#fff;border:1px solid rgba(255,255,255,0.25);font-weight:800;">
+                  <option value="15" ${room.mcTime === 15 ? "selected" : ""}>15s</option>
+                  <option value="20" ${room.mcTime === 20 ? "selected" : ""}>20s</option>
+                  <option value="30" ${room.mcTime === 30 ? "selected" : ""}>30s</option>
+                </select>
+              </label>
+              <label style="font-size:13px;font-weight:800;">
+                Word Order Timer:
+                <select id="sel-ord" style="margin-left:6px;padding:7px 10px;border-radius:10px;background:#1e1b4b;color:#fff;border:1px solid rgba(255,255,255,0.25);font-weight:800;">
+                  <option value="20" ${room.orderTime === 20 ? "selected" : ""}>20s</option>
+                  <option value="30" ${room.orderTime === 30 ? "selected" : ""}>30s</option>
+                  <option value="45" ${room.orderTime === 45 ? "selected" : ""}>45s</option>
+                </select>
+              </label>
+            </div>
+            <button id="btn-start-match" class="btn-3d btn-green" style="padding:14px 26px;font-size:16px;">
+              Start Match (${joinedCount}/${teams.length} Ready) →
+            </button>
+          </div>
+        </div>
+      `;
+
+      if (room.mode === "live") {
+        QRGen.drawToCanvas(document.getElementById("lobby-qr-canvas"), joinUrl, 170);
+        document.getElementById("btn-copy-pin").onclick = () => copyText(room.pin, `Copied PIN: ${fmtPin(room.pin)}`);
+        document.getElementById("btn-copy-link").onclick = () => copyText(joinUrl, "Copied Join Link!");
+        document.getElementById("btn-edit-link").onclick = openEditLinkModal;
+        document.getElementById("lobby-qr-trigger").onclick = openQrZoomModal;
+        document.getElementById("btn-zoom-qr").onclick = openQrZoomModal;
+      }
+      document.getElementById("sel-mc").onchange = (e) => pushRoomUpdate({ ...state.room, mcTime: Number(e.target.value) });
+      document.getElementById("sel-ord").onchange = (e) => pushRoomUpdate({ ...state.room, orderTime: Number(e.target.value) });
+      document.getElementById("btn-start-match").onclick = () => {
+        SFX.click();
+        const r = state.room;
+        const joined = r.teams.filter(t => t.joined).length;
+        if (r.mode === "live" && joined < r.teams.length) {
+          showConfirm(
+            "Start without everyone?",
+            `Only ${joined} of ${r.teams.length} classes have joined. Classes can still join during the match, but they will miss any questions already played.`,
+            () => hostStartQuestion(0, false),
+            "Start anyway"
+          );
+          return;
+        }
+        hostStartQuestion(0, false);
+      };
+    }
+
+    function renderHostQuestion(room) {
+      const q = getCurrentQ(room);
+      const setLen = (QUESTION_BANK[room.matchId] || QUESTION_BANK.Q1).length;
+      const teams = getTeamList(room);
+      const isSingle = room.mode === "single";
+
+      if (isSingle && teams[state.singleActiveTeam] && teams[state.singleActiveTeam].lastAns !== null) {
+        const nextIdx = teams.findIndex(t => t.lastAns === null);
+        if (nextIdx !== -1) state.singleActiveTeam = nextIdx;
+      }
+
+      const activeTeam = teams[state.singleActiveTeam] || teams[0];
+      const order = q.type === "order" ? bankOrder(q, room) : null;
+      const sdNames = room.isSD ? teams.filter(t => !t.sitOut).map(t => esc(t.name)).join(" vs ") : "";
+
+      root.innerHTML = `
+        <div style="width:100%;max-width:980px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
+            <div>
+              <div class="pill-tag" style="margin-bottom:4px;">${room.isSD ? "⚡ SUDDEN DEATH" : `Question ${room.qIdx + 1} / ${setLen}`} • ${esc(q.unit)}</div>
+              <div style="font-size:13px;color:#e9d5ff;font-weight:700;">${esc(room.matchName)}${room.isSD ? ` • Tie-break: ${sdNames}` : ""}</div>
+            </div>
+            <div id="timer-ring" class="timer-ring ${state.timeLeft <= 5 ? "urgent" : ""}">${state.timeLeft}</div>
+          </div>
+
+          <div class="glass-card" style="text-align:center;margin-bottom:16px;">
+            <h2 style="font-size:clamp(20px,3.6vw,30px);font-weight:900;line-height:1.3;">${esc(q.q)}</h2>
+          </div>
+
+          ${isSingle ? `
+            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
+              ${teams.filter(t => !t.sitOut).map(t => `
+                <button data-sel-team="${t.idx}" class="btn-3d ${t.lastAns !== null ? "btn-green" : (t.idx === state.singleActiveTeam ? "btn-gold" : "btn-ghost")}" style="padding:9px 14px;font-size:13px;" ${t.lastAns !== null ? "disabled" : ""}>
+                  ${t.emoji} ${esc(t.name)} ${t.lastAns !== null ? "✓" : ""}
+                </button>
+              `).join("")}
+            </div>
+            <div style="text-align:center;font-size:14px;font-weight:900;color:#fde047;margin-bottom:12px;">
+              👉 Answering Now: ${activeTeam.emoji} ${esc(activeTeam.name)} <span style="color:#e9d5ff;font-weight:700;">(own ${room.qDuration}s timer)</span>
+            </div>
+          ` : `
+            <div class="status-grid" style="margin-bottom:16px;">
+              ${teams.map(t => `
+                <div class="team-card ${t.sitOut ? "sitout" : (t.lastAns !== null ? "locked" : "")}" style="padding:12px;">
+                  <div style="font-weight:900;font-size:16px;">${t.emoji} ${esc(t.name)}</div>
+                  <div style="font-size:12px;font-weight:800;margin-top:4px;color:${t.lastAns !== null ? "#fde047" : "#d8b4fe"};">
+                    ${t.sitOut ? "👀 Watching the tie-break" : (t.lastAns !== null ? `✓ Locked In (${(t.lastMs / 1000).toFixed(1)}s)` : (t.joined ? "⏳ Thinking..." : "📵 Not joined yet"))}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          `}
+
+          ${q.type === "mc" ? `
+            <div class="mc-grid">
+              ${q.opts.map((opt, i) => `
+                <button class="mc-tile c${i}" data-mc-opt="${i}" ${!isSingle ? "disabled" : ""}>
+                  <span class="mc-shape">${SHAPES[i]}</span>
+                  <span>${esc(opt)}</span>
+                </button>
+              `).join("")}
+            </div>
+          ` : (isSingle ? renderOrderBuilderHTML(q, order) : `
+            <div class="glass-card" style="text-align:center;">
+              <div style="font-size:13px;color:#fde047;font-weight:800;margin-bottom:10px;">SCRAMBLED WORDS (Teams are ordering on their devices)</div>
+              <div class="word-bank">
+                ${order.map(i => `<span class="word-chip">${esc(q.words[i])}</span>`).join("")}
+              </div>
+            </div>
+          `)}
+
+          <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+            <button id="btn-skip-reveal" class="btn-3d btn-ghost" style="padding:10px 16px;font-size:13px;">End Timer &amp; Reveal →</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btn-skip-reveal").onclick = () => hostRevealAnswer();
+
+      if (isSingle) {
+        document.querySelectorAll("[data-sel-team]").forEach(btn => {
+          btn.onclick = () => {
+            const idx = Number(btn.dataset.selTeam);
+            if (idx === state.singleActiveTeam) return;
+            state.singleActiveTeam = idx;
+            state.orderIdx = [];
+            state.turnStartTs = Date.now();
+            state.timeLeft = state.room.qDuration;
+            render();
+          };
+        });
+        if (q.type === "mc") {
+          document.querySelectorAll("[data-mc-opt]").forEach(btn => {
+            btn.onclick = () => {
+              SFX.click();
+              recordTeamAnswer(state.singleActiveTeam, Number(btn.dataset.mcOpt));
+            };
+          });
+        } else {
+          bindOrderBuilderEvents(q, (sentence) => {
+            SFX.click();
+            state.orderIdx = [];
+            recordTeamAnswer(state.singleActiveTeam, sentence);
+          });
+        }
+      }
+    }
+
+    function renderOrderBuilderHTML(q, order) {
+      const placed = state.orderIdx;
+      return `
+        <div class="glass-card">
+          <div style="font-size:12px;font-weight:800;color:#fde047;margin-bottom:8px;">TAP WORDS IN ORDER TO BUILD THE SENTENCE:</div>
+          <div class="sentence-zone">
+            ${placed.length ? placed.map((wi, pos) => `
+              <button class="word-chip placed" data-remove-pos="${pos}">${esc(q.words[wi])}</button>
+            `).join("") : `<span style="color:#c4b5fd;font-size:14px;font-weight:700;">Tap words below...</span>`}
+          </div>
+          <div class="word-bank">
+            ${order.filter(i => !placed.includes(i)).map(i => `
+              <button class="word-chip" data-add-idx="${i}">${esc(q.words[i])}</button>
+            `).join("")}
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center;">
+            <button id="btn-ord-clear" class="btn-3d btn-ghost" style="padding:11px 18px;">Clear</button>
+            <button id="btn-ord-submit" class="btn-3d btn-green" style="padding:11px 24px;" ${placed.length !== q.words.length ? "disabled" : ""}>Submit Sentence ✓</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindOrderBuilderEvents(q, onSubmit) {
+      document.querySelectorAll("[data-add-idx]").forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.addIdx);
+          if (state.orderIdx.includes(i)) return;
+          SFX.click();
+          state.orderIdx.push(i);
+          render();
+        };
+      });
+      document.querySelectorAll("[data-remove-pos]").forEach(btn => {
+        btn.onclick = () => {
+          SFX.click();
+          state.orderIdx.splice(Number(btn.dataset.removePos), 1);
+          render();
+        };
+      });
+      const clr = document.getElementById("btn-ord-clear");
+      if (clr) clr.onclick = () => { SFX.click(); state.orderIdx = []; render(); };
+      const sub = document.getElementById("btn-ord-submit");
+      if (sub) sub.onclick = () => {
+        if (state.orderIdx.length !== q.words.length) return;
+        const sentence = state.orderIdx.map(i => q.words[i]).join(" ");
+        onSubmit(sentence);
+      };
+    }
+
+    function renderHostReveal(room) {
+      const q = getCurrentQ(room);
+      const teams = getTeamList(room);
+      const fastestCorrect = teams.filter(t => t.lastCorrect).sort((a, b) => a.lastMs - b.lastMs)[0];
+
+      root.innerHTML = `
+        <div style="width:100%;max-width:960px;">
+          <div class="glass-card" style="text-align:center;margin-bottom:16px;border-color:#4ade80;">
+            <div class="pill-tag" style="background:#4ade80;color:#052e16;">✓ CORRECT ANSWER</div>
+            <h2 style="font-size:clamp(20px,3.6vw,30px);font-weight:900;color:#bbf7d0;margin-bottom:10px;">
+              ${q.type === "mc" ? esc(q.opts[q.ans]) : esc(q.ans)}
+            </h2>
+            ${q.alts && q.alts.length ? `<p style="margin:0 0 8px;color:#bbf7d0;font-size:13px;font-weight:700;">Also accepted: ${q.alts.map(a => esc(a)).join(" / ")}</p>` : ""}
+            <p style="margin:0;color:#e9d5ff;font-size:14px;font-weight:700;">💡 Grammar Rule: ${esc(q.rule)}</p>
+          </div>
+
+          ${q.type === "mc" ? `
+            <div class="mc-grid" style="margin-bottom:16px;">
+              ${q.opts.map((opt, i) => `
+                <div class="mc-tile c${i} ${i === q.ans ? "correct-glow" : "dim"}" style="cursor:default;">
+                  <span class="mc-shape">${i === q.ans ? "✓" : SHAPES[i]}</span>
+                  <span>${esc(opt)}</span>
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+
+          <div class="status-grid" style="margin-bottom:18px;">
+            ${teams.map(t => {
+              const isFastest = fastestCorrect && fastestCorrect.idx === t.idx;
+              const cls = t.sitOut ? "sitout" : (t.lastCorrect ? "ready" : "wrong");
+              return `
+                <div class="team-card ${cls}">
+                  <div style="font-size:28px;">${t.emoji}</div>
+                  <div style="font-weight:900;font-size:18px;">${esc(t.name)}</div>
+                  <div style="font-weight:900;font-size:16px;margin:6px 0;color:${t.lastCorrect ? "#4ade80" : (t.sitOut ? "#e9d5ff" : "#fda4af")};">
+                    ${t.sitOut ? "—" : (t.lastCorrect ? `+${t.lastPts} pts` : "0 pts")}
+                  </div>
+                  <div style="font-size:12px;color:#e9d5ff;font-weight:700;">
+                    ${t.sitOut || t.noAnswer || t.lastAns === null ? "" : `${(t.lastMs / 1000).toFixed(2)}s`}
+                    ${isFastest ? ` <span style="background:#facc15;color:#1e1b4b;padding:2px 7px;border-radius:999px;font-weight:900;">⚡ FASTEST</span>` : ""}
+                  </div>
+                  <div class="answer-tag">${esc(answerLabel(q, t))}</div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+
+          <div style="text-align:center;">
+            <button id="btn-to-board" class="btn-3d btn-gold" style="padding:14px 28px;font-size:16px;">
+              Show Live Standings →
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById("btn-to-board").onclick = () => hostShowScoreboard();
+    }
+
+    function renderScoreboard(room, isHost) {
+      const sorted = [...getTeamList(room)].sort((a, b) => b.score - a.score);
+      const setLen = (QUESTION_BANK[room.matchId] || QUESTION_BANK.Q1).length;
+      const atEnd = room.isSD || room.qIdx + 1 >= setLen;
+      const tie = atEnd && tiedLeaders(room).length >= 2;
+      const nextLabel = !atEnd ? "Next Question →" : (tie ? "⚡ Tie! Sudden Death Question →" : "Reveal Final Podium 🏆");
+
+      root.innerHTML = `
+        <div style="width:100%;max-width:740px;">
+          <div style="text-align:center;margin-bottom:18px;">
+            <div class="pill-tag">📊 LIVE STANDINGS</div>
+            <h2 style="font-size:clamp(24px,4vw,34px);font-weight:900;">${esc(room.matchName)}</h2>
+          </div>
+
+          <div style="margin-bottom:20px;">
+            ${sorted.map((t, rank) => `
+              <div class="score-row ${rank === 0 ? "first" : ""}">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <div style="font-family:Montserrat,sans-serif;font-weight:900;font-size:22px;width:30px;text-align:center;color:${rank === 0 ? "#fde047" : "#e9d5ff"};">#${rank + 1}</div>
+                  <div style="font-size:28px;">${t.emoji}</div>
+                  <div>
+                    <div style="font-family:Montserrat,sans-serif;font-weight:900;font-size:18px;">${esc(t.name)}</div>
+                    <div style="font-size:12px;color:#d8b4fe;font-weight:700;">Correct: ${t.correctCount}</div>
+                  </div>
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-family:Montserrat,sans-serif;font-weight:900;font-size:24px;color:#fde047;">${t.score}</div>
+                  <div style="font-size:11px;color:#4ade80;font-weight:800;">${t.lastPts ? `+${t.lastPts}` : ""}</div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          ${isHost ? `
+            <div style="text-align:center;">
+              <button id="btn-next-q" class="btn-3d btn-green" style="padding:14px 30px;font-size:16px;">
+                ${nextLabel}
+              </button>
+            </div>
+          ` : `<div style="text-align:center;color:#d8b4fe;font-weight:700;">Waiting for teacher to continue...</div>`}
+        </div>
+      `;
+      if (isHost) document.getElementById("btn-next-q").onclick = () => hostNextStep();
+    }
+
+    function renderPodium(room, isHost) {
+      const sorted = [...getTeamList(room)].sort((a, b) => b.score - a.score);
+      const p1 = sorted[0], p2 = sorted[1], p3 = sorted[2];
+      const isFinal = room.matchId === "FINAL";
+
+      root.innerHTML = `
+        <div style="width:100%;max-width:780px;text-align:center;">
+          <div class="pill-tag">🏆 ${isFinal ? "GRADE 7A CHAMPIONS" : "MATCH COMPLETE"}</div>
+          <h2 style="font-size:clamp(26px,5vw,40px);font-weight:900;margin-bottom:6px;">
+            ${p1.emoji} ${esc(p1.name)} ${isFinal ? "Wins the Championship!" : "Advances!"}
+          </h2>
+          <p style="color:#e9d5ff;margin:0 0 12px;font-weight:700;">${isHost ? "Winner saved automatically to the Knockout Bracket" : "Well played, everyone!"}</p>
+
+          <div class="podium-wrap">
+            ${p2 ? `
+              <div class="podium-col">
+                <div style="font-size:30px;">${p2.emoji}</div>
+                <div style="font-weight:900;font-size:15px;margin-bottom:6px;">${esc(p2.name)}</div>
+                <div class="podium-bar podium-2">
+                  <div style="font-size:24px;">2nd</div>
+                  <div style="font-size:15px;">${p2.score} pts</div>
+                </div>
+              </div>
+            ` : ""}
+            <div class="podium-col">
+              <div style="font-size:40px;">👑 ${p1.emoji}</div>
+              <div style="font-weight:900;font-size:18px;color:#fde047;margin-bottom:6px;">${esc(p1.name)}</div>
+              <div class="podium-bar podium-1">
+                <div style="font-size:30px;">1st</div>
+                <div style="font-size:17px;">${p1.score} pts</div>
+              </div>
+            </div>
+            ${p3 ? `
+              <div class="podium-col">
+                <div style="font-size:28px;">${p3.emoji}</div>
+                <div style="font-weight:900;font-size:14px;margin-bottom:6px;">${esc(p3.name)}</div>
+                <div class="podium-bar podium-3">
+                  <div style="font-size:22px;">3rd</div>
+                  <div style="font-size:14px;">${p3.score} pts</div>
+                </div>
+              </div>
+            ` : ""}
+          </div>
+
+          ${isHost ? `
+            <button id="btn-back-bracket" class="btn-3d btn-gold" style="padding:14px 28px;font-size:16px;margin-top:10px;">
+              Return to Knockout Bracket →
+            </button>
+          ` : `
+            <button id="btn-player-home" class="btn-3d btn-ghost" style="padding:12px 24px;font-size:14px;margin-top:10px;">
+              Back to Home
+            </button>
+          `}
+        </div>
+      `;
+      if (isHost) {
+        document.getElementById("btn-back-bracket").onclick = () => {
+          endHostSession();
+          state.screen = "bracket";
+          render();
+        };
+      } else {
+        document.getElementById("btn-player-home").onclick = () => leaveToHome();
+      }
+    }
+
+    /* =========================================================================
+       9. STUDENT JOIN & LIVE PLAYER VIEWS
+       ========================================================================= */
+    function triggerFindMatch() {
+      const clean = state.joinPinInput.replace(/\D/g, "");
+      if (clean.length !== 6) {
+        toast("Please enter a 6-digit PIN", "error");
+        return;
+      }
+      const token = ++state.joinToken;
+      state.joinSearching = true;
+      state.joinPreview = null;
+      render();
+
+      connectStudentToPin(
+        clean,
+        (foundRoom) => {
+          if (token !== state.joinToken || state.screen !== "join") return;
+          state.joinSearching = false;
+          // Phone reloaded mid-match? Re-join the same class automatically.
+          const remembered = ssGet(STORAGE_MYTEAM_PREFIX + foundRoom.pin);
+          if (remembered !== null && foundRoom.teams[Number(remembered)]) {
+            toast(`✓ Re-joined as ${foundRoom.teams[Number(remembered)].name}`, "success");
+            joinAsTeam(foundRoom, Number(remembered));
+            return;
+          }
+          state.joinPreview = foundRoom;
+          SFX.correct();
+          render();
+        },
+        () => {
+          if (token !== state.joinToken || state.screen !== "join") return;
+          state.joinSearching = false;
+          state.joinPreview = null;
+          toast("Match not found! Check the PIN and make sure the teacher's Lobby is open.", "error");
+          render();
+        }
+      );
+    }
+
+    function renderJoin() {
+      const preview = state.joinPreview;
+      root.innerHTML = `
+        <div style="width:100%;max-width:480px;margin-top:16px;">
+          <div class="glass-card" style="text-align:center;">
+            <div class="pill-tag">📱 STUDENT JOIN / دخول الفرق</div>
+            <h2 style="font-size:26px;font-weight:900;margin-bottom:14px;">Enter Game PIN</h2>
+            <input id="inp-pin" type="tel" inputmode="numeric" autocomplete="off" maxlength="7" value="${esc(state.joinPinInput)}" placeholder="e.g. 482915"
+              style="width:100%;padding:15px;border-radius:16px;border:none;text-align:center;font-family:Montserrat,sans-serif;font-weight:900;font-size:28px;letter-spacing:0.15em;color:#1e1b4b;margin-bottom:12px;" />
+            <button id="btn-find-pin" class="btn-3d btn-gold" style="width:100%;padding:14px;font-size:16px;" ${state.joinSearching ? "disabled" : ""}>
+              ${state.joinSearching ? "⏳ Connecting to Match..." : "Find Match / بحث عن المباراة"}
+            </button>
+
+            ${preview ? `
+              <div style="margin-top:20px;border-top:1px solid rgba(255,255,255,0.2);padding-top:16px;">
+                <div style="font-size:13px;color:#4ade80;font-weight:800;margin-bottom:10px;">✓ Match Found: ${esc(preview.matchName)}</div>
+                <div style="font-size:14px;font-weight:800;margin-bottom:12px;">Choose Your Class / اختر صفك:</div>
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  ${preview.teams.map(t => `
+                    <button data-pick-team="${t.idx}" class="btn-3d btn-purple" style="width:100%;padding:14px;font-size:16px;">
+                      ${t.emoji} Join as ${esc(t.name)}${t.joined ? ` <span style="font-size:12px;opacity:0.8;">(already joined ✓)</span>` : ""}
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        </div>
+      `;
+
+      const inp = document.getElementById("inp-pin");
+      inp.oninput = (e) => {
+        state.joinPinInput = e.target.value.replace(/\D/g, "").slice(0, 6);
+        e.target.value = state.joinPinInput;
+      };
+      inp.onkeydown = (e) => {
+        if (e.key === "Enter" && !state.joinSearching) triggerFindMatch();
+      };
+
+      document.getElementById("btn-find-pin").onclick = () => { if (!state.joinSearching) triggerFindMatch(); };
+
+      document.querySelectorAll("[data-pick-team]").forEach(btn => {
+        btn.onclick = () => joinAsTeam(state.joinPreview, Number(btn.dataset.pickTeam));
+      });
+    }
+
+    function renderPlayer() {
+      const room = state.room;
+      if (!room) return;
+      const me = room.teams[state.myTeamIdx];
+      if (!me) return;
+
+      if (room.phase === "lobby") {
+        root.innerHTML = `
+          <div class="glass-card" style="width:100%;max-width:480px;text-align:center;margin-top:24px;">
+            <div style="font-size:54px;margin-bottom:8px;">${me.emoji}</div>
+            <div class="pill-tag" style="background:#4ade80;color:#052e16;">✓ YOU'RE IN!</div>
+            <h2 style="font-size:28px;font-weight:900;margin-bottom:8px;">${esc(me.name)}</h2>
+            <p style="color:#e9d5ff;font-size:15px;">Look at the classroom screen! Waiting for the teacher to start <strong>${esc(room.matchName)}</strong>...</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (room.phase === "question") {
+        const q = getCurrentQ(room);
+
+        if (me.sitOut) {
+          root.innerHTML = `
+            <div class="glass-card" style="width:100%;max-width:480px;text-align:center;margin-top:24px;">
+              <div style="font-size:52px;margin-bottom:8px;">👀</div>
+              <h2 style="font-size:24px;font-weight:900;color:#fde047;">Tie-Break in Progress</h2>
+              <p style="color:#e9d5ff;font-size:14px;">Only the tied classes answer this Sudden Death question. Watch the classroom screen!</p>
+            </div>
+          `;
+          return;
+        }
+
+        const locked = me.lastAns !== null || state.mySubmittedKey === `${room.pin}|${qKey(room)}`;
+        if (locked) {
+          root.innerHTML = `
+            <div class="glass-card" style="width:100%;max-width:480px;text-align:center;margin-top:24px;">
+              <div style="font-size:52px;margin-bottom:8px;">🔒</div>
+              <h2 style="font-size:26px;font-weight:900;color:#fde047;">Answer Locked In!</h2>
+              <p style="color:#e9d5ff;font-size:14px;">Submitted${me.lastMs ? ` in ${(me.lastMs / 1000).toFixed(2)}s` : ""}. Waiting for other classes...</p>
+            </div>
+          `;
+          return;
+        }
+
+        if (state.playerTimeLeft <= 0) {
+          root.innerHTML = `
+            <div class="glass-card" style="width:100%;max-width:480px;text-align:center;margin-top:24px;">
+              <div style="font-size:52px;margin-bottom:8px;">⏰</div>
+              <h2 style="font-size:26px;font-weight:900;color:#fda4af;">Time's Up!</h2>
+              <p style="color:#e9d5ff;font-size:14px;">Waiting for the teacher to reveal the answer...</p>
+            </div>
+          `;
+          return;
+        }
+
+        root.innerHTML = `
+          <div style="width:100%;max-width:760px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+              <div>
+                <div style="font-weight:900;font-size:16px;">${me.emoji} ${esc(me.name)}</div>
+                <span class="pill-tag" style="margin:4px 0 0;">${room.isSD ? "⚡ Sudden Death • " : ""}${esc(q.unit)}</span>
+              </div>
+              <div id="player-timer-ring" class="timer-ring ${state.playerTimeLeft <= 5 ? "urgent" : ""}">${state.playerTimeLeft}</div>
+            </div>
+            <div class="glass-card" style="text-align:center;margin-bottom:14px;">
+              <h3 style="font-size:clamp(18px,3.6vw,24px);font-weight:900;">${esc(q.q)}</h3>
+            </div>
+            ${q.type === "mc" ? `
+              <div class="mc-grid">
+                ${q.opts.map((opt, i) => `
+                  <button class="mc-tile c${i}" data-p-mc="${i}">
+                    <span class="mc-shape">${SHAPES[i]}</span>
+                    <span>${esc(opt)}</span>
+                  </button>
+                `).join("")}
+              </div>
+            ` : renderOrderBuilderHTML(q, bankOrder(q, room))}
+          </div>
+        `;
+
+        const submitMyAnswer = (val) => {
+          if (state.playerTimeLeft <= 0) { toast("⏰ Time's up!", "error"); render(); return; }
+          SFX.click();
+          const key = qKey(room);
+          // Lock this device immediately so the class cannot double-submit
+          state.mySubmittedKey = `${room.pin}|${key}`;
+          state.orderIdx = [];
+          const msg = { type: "player_answer", pin: room.pin, teamIdx: state.myTeamIdx, answer: val, qKey: key };
+          state.pendingAnswer = msg;
+          // Host is the single source of truth for timing & points
+          sendToHost(msg);
+          render();
+        };
+
+        if (q.type === "mc") {
+          document.querySelectorAll("[data-p-mc]").forEach(btn => {
+            btn.onclick = () => submitMyAnswer(Number(btn.dataset.pMc));
+          });
+        } else {
+          bindOrderBuilderEvents(q, (sentence) => submitMyAnswer(sentence));
+        }
+        return;
+      }
+
+      if (room.phase === "reveal") {
+        const q = getCurrentQ(room);
+        const correctText = q.type === "mc" ? q.opts[q.ans] : q.ans;
+        if (me.sitOut) {
+          root.innerHTML = `
+            <div class="glass-card" style="width:100%;max-width:480px;text-align:center;margin-top:24px;">
+              <div style="font-size:52px;margin-bottom:8px;">👀</div>
+              <h2 style="font-size:24px;font-weight:900;">Tie-Break Answer</h2>
+              <div style="font-size:16px;font-weight:900;color:#bbf7d0;margin:10px 0;">✓ ${esc(correctText)}</div>
+              <div style="font-size:14px;color:#e9d5ff;font-weight:700;">Total Score: ${me.score} pts</div>
+            </div>
+          `;
+          return;
+        }
+        const timedOut = !me.lastCorrect && (me.noAnswer || me.lastAns === null || me.lastAns === "");
+        root.innerHTML = `
+          <div class="glass-card" style="width:100%;max-width:480px;text-align:center;margin-top:24px;border-color:${me.lastCorrect ? "#4ade80" : "#f43f5e"};">
+            <div style="font-size:56px;margin-bottom:8px;">${me.lastCorrect ? "🎉" : (timedOut ? "⏰" : "😅")}</div>
+            <h2 style="font-size:28px;font-weight:900;color:${me.lastCorrect ? "#4ade80" : "#fda4af"};">
+              ${me.lastCorrect ? "Correct!" : (timedOut ? "No Answer" : "Not Quite!")}
+            </h2>
+            <div style="font-family:Montserrat,sans-serif;font-weight:900;font-size:32px;color:#fde047;margin:10px 0;">
+              +${me.lastPts} pts
+            </div>
+            <div style="font-size:14px;color:#e9d5ff;font-weight:700;margin-bottom:12px;">Total Score: ${me.score} pts</div>
+            <div style="background:rgba(15,4,40,0.45);border-radius:14px;padding:10px 12px;text-align:left;">
+              <div style="font-size:13px;font-weight:900;color:#bbf7d0;">✓ ${esc(correctText)}</div>
+              <div style="font-size:12px;color:#e9d5ff;font-weight:700;margin-top:4px;">💡 ${esc(q.rule)}</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (room.phase === "scoreboard") { renderScoreboard(room, false); return; }
+      if (room.phase === "podium") { renderPodium(room, false); }
+    }
+
+    /* =========================================================================
+       10. CONFETTI ANIMATION
+       ========================================================================= */
+    function launchConfetti() {
+      const canvas = document.getElementById("confetti-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ["#facc15", "#f43f5e", "#38bdf8", "#4ade80", "#c084fc"];
+      const parts = Array.from({ length: 110 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 200,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 3 + Math.random() * 4,
+        s: 6 + Math.random() * 6,
+        c: colors[Math.floor(Math.random() * colors.length)],
+        r: Math.random() * 360
+      }));
+      let frames = 0;
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        parts.forEach(p => {
+          p.x += p.vx; p.y += p.vy; p.r += 5;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.r * Math.PI / 180);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s);
+          ctx.restore();
+        });
+        if (++frames < 150) requestAnimationFrame(tick);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      tick();
+    }
+
+    /* =========================================================================
+       11. GLOBAL EVENTS & BOOTSTRAP
+       ========================================================================= */
+    document.getElementById("btn-sound").onclick = (e) => {
+      soundEnabled = !soundEnabled;
+      e.currentTarget.textContent = soundEnabled ? "🔊 Sound On" : "🔇 Muted";
+    };
+
+    document.getElementById("btn-exit").onclick = () => {
+      if (state.screen === "host" && state.room) {
+        const goBack = () => {
+          endHostSession();
+          state.screen = "bracket";
+          render();
+        };
+        const phase = state.room.phase;
+        if (phase !== "lobby" && phase !== "podium") {
+          showConfirm("End this match?", "The match is still running. If you exit now its scores are lost and students are disconnected.", goBack, "End Match");
+        } else {
+          goBack();
+        }
+        return;
+      }
+      if (state.screen === "player" && state.room && state.room.phase !== "podium") {
+        showConfirm("Leave the match?", "Your class will stop receiving questions on this device.", leaveToHome, "Leave");
+        return;
+      }
+      if (state.screen === "host") {
+        endHostSession();
+        state.screen = "bracket";
+        render();
+        return;
+      }
+      leaveToHome();
+    };
+
+    document.getElementById("confirm-cancel").onclick = () => {
+      document.getElementById("confirm-modal").classList.remove("open");
+      confirmCb = null;
+    };
+    document.getElementById("confirm-ok").onclick = () => {
+      document.getElementById("confirm-modal").classList.remove("open");
+      const cb = confirmCb;
+      confirmCb = null;
+      if (cb) cb();
+    };
+
+    document.getElementById("header-pin-badge").onclick = () => {
+      if (state.pin) openQrZoomModal();
+    };
+
+    document.getElementById("qr-modal-close").onclick = () => {
+      document.getElementById("qr-zoom-modal").classList.remove("open");
+    };
+    document.getElementById("qr-modal-copy").onclick = () => {
+      if (state.pin) copyText(shareLink(state.pin), "Copied Join Link!");
+    };
+    document.getElementById("qr-modal-edit").onclick = () => {
+      document.getElementById("qr-zoom-modal").classList.remove("open");
+      openEditLinkModal();
+    };
+    document.getElementById("qr-zoom-modal").onclick = (e) => {
+      if (e.target.id === "qr-zoom-modal") e.target.classList.remove("open");
+    };
+
+    document.getElementById("edit-link-cancel").onclick = () => {
+      document.getElementById("edit-link-modal").classList.remove("open");
+    };
+    document.getElementById("edit-link-modal").onclick = (e) => {
+      if (e.target.id === "edit-link-modal") e.target.classList.remove("open");
+    };
+    document.getElementById("edit-link-save").onclick = () => {
+      const v = document.getElementById("edit-link-input").value.trim();
+      const pageUrl = /^https?:/i.test(location.href) ? location.href.split(/[?#]/)[0] : "";
+      if (v && !/^https?:\/\/[^\s]+$/i.test(v)) {
+        toast("Please paste a full link that starts with https://", "error");
+        return;
+      }
+      state.customBaseUrl = v && v !== pageUrl ? v : "";
+      if (state.customBaseUrl) lsSet(STORAGE_CUSTOM_URL, state.customBaseUrl);
+      else lsDel(STORAGE_CUSTOM_URL);
+      document.getElementById("edit-link-modal").classList.remove("open");
+      toast("Link & QR Code updated!", "success");
+      render();
+    };
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      document.querySelectorAll(".modal-overlay.open").forEach(m => m.classList.remove("open"));
+      confirmCb = null;
+    });
+
+    // Phones pause tabs when the screen locks — reconnect as soon as the student comes back.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible") return;
+      if (state.screen === "player" && state.netStatus !== "local" && !state.hostClosed && !(studentConn && studentConn.open)) {
+        scheduleStudentReconnect(200);
+      }
+      if (state.screen === "host" && state.room && state.room.mode === "live" && peerInstance && !peerInstance.destroyed && peerInstance.disconnected) {
+        try { peerInstance.reconnect(); } catch (e) {}
+      }
+    });
+
+    /* Manual Class Order Modal Logic */
+    let arrangeDraft = [...ALL_CLASSES];
+
+    function renderArrangeList(swappedIndices = []) {
+      const container = document.getElementById("arrange-list");
+      const groups = [
+        { title: "Qualifier 1 • المباراة التأهيلية 1 (3 صفوف)", indices: [0, 1, 2], labels: ["الفريق 1 • Team 1", "الفريق 2 • Team 2", "الفريق 3 • Team 3"] },
+        { title: "Qualifier 2 • المباراة التأهيلية 2 (3 صفوف)", indices: [3, 4, 5], labels: ["الفريق 1 • Team 1", "الفريق 2 • Team 2", "الفريق 3 • Team 3"] },
+        { title: "Auto-Qualified • المتأهلون تلقائياً لنصف النهائي", indices: [6, 7], labels: ["متأهل لنصف النهائي 1 • SF1", "متأهل لنصف النهائي 2 • SF2"] }
+      ];
+
+      container.innerHTML = groups.map(g => `
+        <div class="arrange-group">
+          <div class="arrange-group-title"><span>${g.title}</span></div>
+          ${g.indices.map((slotIdx, i) => `
+            <div class="arrange-row">
+              <span style="font-size:13px;font-weight:700;color:#e9d5ff;">${g.labels[i]}</span>
+              <select class="arrange-select ${swappedIndices.includes(slotIdx) ? "swapped" : ""}" data-arrange-slot="${slotIdx}">
+                ${ALL_CLASSES.map(cls => `
+                  <option value="${cls}" ${arrangeDraft[slotIdx] === cls ? "selected" : ""}>Class ${cls}</option>
+                `).join("")}
+              </select>
+            </div>
+          `).join("")}
+        </div>
+      `).join("");
+
+      container.querySelectorAll("[data-arrange-slot]").forEach(sel => {
+        sel.onchange = (e) => {
+          const slotIdx = Number(sel.dataset.arrangeSlot);
+          const newVal = e.target.value;
+          const prevVal = arrangeDraft[slotIdx];
+          const otherIdx = arrangeDraft.indexOf(newVal);
+          const changed = [slotIdx];
+          if (otherIdx !== -1 && otherIdx !== slotIdx) {
+            arrangeDraft[otherIdx] = prevVal;
+            changed.push(otherIdx);
+          }
+          arrangeDraft[slotIdx] = newVal;
+          SFX.click();
+          renderArrangeList(changed);
+        };
+      });
+    }
+
+    function openArrangeModal() {
+      const b = state.bracket;
+      const draft = [
+        b.Q1.teams[0], b.Q1.teams[1], b.Q1.teams[2],
+        b.Q2.teams[0], b.Q2.teams[1], b.Q2.teams[2],
+        b.bye1, b.bye2
+      ];
+      const valid = draft.every(c => ALL_CLASSES.includes(c)) && new Set(draft).size === ALL_CLASSES.length;
+      arrangeDraft = valid ? draft : [...ALL_CLASSES];
+      renderArrangeList();
+      document.getElementById("arrange-modal").classList.add("open");
+    }
+
+    document.getElementById("arrange-shuffle").onclick = () => {
+      SFX.click();
+      for (let i = arrangeDraft.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arrangeDraft[i], arrangeDraft[j]] = [arrangeDraft[j], arrangeDraft[i]];
+      }
+      renderArrangeList([0, 1, 2, 3, 4, 5, 6, 7]);
+    };
+
+    document.getElementById("arrange-cancel").onclick = () => {
+      document.getElementById("arrange-modal").classList.remove("open");
+    };
+
+    document.getElementById("arrange-modal").onclick = (e) => {
+      if (e.target.id === "arrange-modal") e.target.classList.remove("open");
+    };
+
+    document.getElementById("arrange-save").onclick = () => {
+      state.bracket = defaultBracket([...arrangeDraft]);
+      saveBracket(state.bracket);
+      document.getElementById("arrange-modal").classList.remove("open");
+      SFX.correct();
+      toast("✓ تم حفظ ترتيب الصفوف بنجاح!", "success");
+      render();
+    };
+
+    // Bootstrap: clean old rooms, then auto-fill & auto-connect when students scan the QR Code (?pin=XXXXXX)
+    purgeOldRooms();
+    let urlPin = null;
+    try { urlPin = new URLSearchParams(location.search).get("pin"); } catch (e) {}
+    if (urlPin && /^\d{6}$/.test(urlPin)) {
+      state.joinPinInput = urlPin;
+      state.screen = "join";
+      render();
+      triggerFindMatch();
+    } else {
+      render();
+    }
+    })();
+  </script>
+</body>
+</html>

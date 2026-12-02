@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
-  <!-- PeerJS for real cross-device (phone/tablet/PC) live multiplayer -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- MQTT.js: lets phones and the teacher's laptop talk through public relay servers on any network -->
+  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <!-- Standard QR Code library (supports all QR versions 1-40) with built-in JS fallback -->
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <style>
@@ -1295,10 +1295,11 @@
 
     function saveRoomToStore(room) {
       if (!room || !room.pin) return;
+      room.rev = (room.rev || 0) + 1; // lets students ignore old or duplicate updates
       const env = roomEnvelope(room);
       lsSet(STORAGE_ROOM_PREFIX + room.pin, JSON.stringify({ room, ts: env.hostNow }));
       if (bc) { try { bc.postMessage(env); } catch (e) {} }
-      hostConns.forEach(conn => safeSend(conn, env));
+      publishRoomState(room);
     }
 
     function loadRoomFromStore(pin) {
@@ -1557,143 +1558,167 @@
     }
 
     /* =========================================================================
-       5. LIVE PEERJS NETWORKING (host + students, with auto-reconnect)
+       5. LIVE NETWORKING THROUGH PUBLIC RELAY SERVERS (MQTT over secure WebSockets)
+          Every device connects to several free relays at once, and messages travel
+          through whichever relays it can reach — so phones on mobile data, school
+          Wi-Fi or home Wi-Fi can all reach the teacher's laptop. Duplicates are
+          harmless: room updates carry a revision number, and joins/answers only
+          count once.
        ========================================================================= */
-    let peerInstance = null;
-    const hostConns = new Set();
-    let studentConn = null;
-    let studentReconnectTimer = null;
-    let hostRetryTimer = null;
+    const RELAYS = [
+      { url: "wss://public.cloud.shiftr.io", username: "public", password: "public" }, // port 443
+      { url: "wss://broker.hivemq.com:8884/mqtt" },
+      { url: "wss://test.mosquitto.org:8081/mqtt" },
+      { url: "wss://broker.emqx.io:8084/mqtt" }
+    ];
+    const TOPIC_ROOT = "ga7a-oman-v1/";
+    const topicState = pin => `${TOPIC_ROOT}${pin}/state`;
+    const topicPlayers = pin => `${TOPIC_ROOT}${pin}/players`;
 
-    function safeSend(conn, msg) {
-      if (conn && conn.open) {
-        try { conn.send(msg); } catch (e) {}
-      }
+    let netClients = [];
+    let netSession = 0;
+    let netHadConnection = false;
+    let netLastArgs = null;
+    let helloTimer = null;
+
+    function netAvailable() {
+      return typeof window.mqtt !== "undefined" && typeof window.mqtt.connect === "function";
     }
 
-    function destroyPeer() {
-      clearTimeout(studentReconnectTimer);
-      studentReconnectTimer = null;
-      clearTimeout(hostRetryTimer);
-      hostRetryTimer = null;
-      const conns = Array.from(hostConns);
-      hostConns.clear();
-      const sc = studentConn;
-      studentConn = null;
-      const p = peerInstance;
-      peerInstance = null;
-      conns.forEach(c => { try { c.close(); } catch (e) {} });
-      if (sc) { try { sc.close(); } catch (e) {} }
-      if (p) { try { p.destroy(); } catch (e) {} }
+    function netConnectedCount() {
+      return netClients.filter(c => c.connected).length;
+    }
+
+    function netStatusChanged() {
+      if (state.netStatus === "local") return;
+      const prev = state.netStatus;
+      const next = netConnectedCount() > 0 ? "online" : (netClients.length ? "connecting" : "idle");
+      if (prev === next) return;
+      const wasConnected = netHadConnection;
+      if (next === "online") netHadConnection = true;
+      state.netStatus = next;
+      updateHeader();
+      const inMatch = (state.screen === "player" || state.screen === "host") && state.room && state.room.mode === "live" && state.room.phase !== "podium";
+      if (inMatch && prev === "online" && next === "connecting") toast("📶 Connection lost — reconnecting...", "error");
+      if (inMatch && prev === "connecting" && next === "online" && wasConnected) toast("✓ Reconnected", "success");
+    }
+
+    // Connect to every relay. onConnect runs after each (re)connection to a relay.
+    function netOpen(subTopic, onMessage, onConnect) {
+      netClose();
+      if (!netAvailable()) return false;
+      netLastArgs = [subTopic, onMessage, onConnect];
+      const session = netSession;
+      netHadConnection = false;
+      RELAYS.forEach(relay => {
+        const opts = {
+          clientId: "ga7a_" + Math.random().toString(16).slice(2, 14),
+          clean: true,
+          keepalive: 10, // notice a dead connection within ~10-20 s
+          connectTimeout: 10000,
+          connectTimeout: 10000,
+          reconnectPeriod: 3000
+        };
+        if (relay.username) {
+          opts.username = relay.username;
+          opts.password = relay.password;
+        }
+        let client;
+        try {
+          client = window.mqtt.connect(relay.url, opts);
+        } catch (e) {
+          return;
+        }
+        netClients.push(client);
+        client.on("connect", () => {
+          if (session !== netSession) return;
+          client.subscribe(subTopic, { qos: 0 }, (err) => {
+            if (session !== netSession || err) return;
+            if (onConnect) onConnect(client);
+          });
+          netStatusChanged();
+        });
+        client.on("message", (topic, payload) => {
+          if (session !== netSession || topic !== subTopic) return;
+          let msg = null;
+          try { msg = JSON.parse(payload.toString()); } catch (e) { return; }
+          if (msg && typeof msg === "object") onMessage(msg);
+        });
+        ["close", "offline", "reconnect", "error"].forEach(ev => client.on(ev, () => {
+          if (session === netSession) netStatusChanged();
+        }));
+      });
+      netStatusChanged();
+      return netClients.length > 0;
+    }
+
+    // Throw away all relay connections and open fresh ones (used when a phone wakes up).
+    function netRestart() {
+      if (netLastArgs && netClients.length) netOpen(...netLastArgs);
+    }
+
+    function netClose() {
+      netSession++;
+      clearTimeout(helloTimer);
+      helloTimer = null;
+      const old = netClients;
+      netClients = [];
+      old.forEach(c => { try { c.end(true); } catch (e) {} });
+    }
+
+    function netPublish(topic, payload, opts = {}) {
+      const data = typeof payload === "string" ? payload : JSON.stringify(payload);
+      netClients.forEach(c => {
+        if (!c.connected) return;
+        try { c.publish(topic, data, { qos: 0, ...opts }); } catch (e) {}
+      });
+    }
+
+    // Phones pause pages on the lock screen — reconnect straight away when they come back.
+    function netKick() {
+      netClients.forEach(c => {
+        if (!c.connected && !c.reconnecting && !c.disconnecting) {
+          try { c.reconnect(); } catch (e) {}
+        }
+      });
+    }
+
+    function stopNet() {
+      netClose();
       state.netStatus = "idle";
       updateHeader();
     }
 
     /* ---------------- HOST ---------------- */
-    function initHostPeer(pin, attempt = 0) {
-      destroyPeer();
-      if (typeof Peer === "undefined") {
+    function initHostNet(pin) {
+      const ok = netOpen(topicPlayers(pin), handleHostMessage, () => {
+        if (state.screen === "host" && state.room && state.room.pin === pin) publishRoomState(state.room);
+      });
+      if (!ok) {
         state.netStatus = "local";
         updateHeader();
-        toast("Live network library didn't load — only same-device tabs can join.", "error");
-        return;
+        toast("The live network didn't load — only tabs on this computer can join.", "error");
       }
-      state.netStatus = "connecting";
-      updateHeader();
-
-      let p;
-      try {
-        p = new Peer(PEER_PREFIX + pin, { debug: 0 });
-      } catch (e) {
-        state.netStatus = "local";
-        updateHeader();
-        return;
-      }
-      peerInstance = p;
-      const isCurrent = () => p === peerInstance && !p.destroyed;
-      const stillHosting = () => state.screen === "host" && state.pin === pin && peerInstance === p;
-
-      p.on("open", () => {
-        if (!isCurrent()) return;
-        state.netStatus = "online";
-        updateHeader();
-      });
-
-      // Lost the signalling server (Wi-Fi blip, laptop sleep): reconnect so new students can still join.
-      p.on("disconnected", () => {
-        if (!isCurrent()) return;
-        state.netStatus = "connecting";
-        updateHeader();
-        clearTimeout(hostRetryTimer);
-        hostRetryTimer = setTimeout(() => {
-          if (isCurrent() && p.disconnected) { try { p.reconnect(); } catch (e) {} }
-        }, 2000);
-      });
-
-      p.on("connection", (conn) => {
-        if (!isCurrent()) { try { conn.close(); } catch (e) {} return; }
-        hostConns.add(conn);
-        conn.on("open", () => { if (state.room) safeSend(conn, roomEnvelope(state.room)); });
-        conn.on("data", handleHostMessage);
-        conn.on("close", () => hostConns.delete(conn));
-        conn.on("error", () => hostConns.delete(conn));
-      });
-
-      p.on("error", (err) => {
-        if (p !== peerInstance) return;
-        const type = err && err.type;
-
-        if (type === "unavailable-id") {
-          // A resumed match: the old tab may still hold the PIN for a few seconds — retry it.
-          if (state.room && state.room.phase !== "lobby" && attempt < 5) {
-            state.netStatus = "connecting";
-            updateHeader();
-            hostRetryTimer = setTimeout(() => { if (stillHosting()) initHostPeer(pin, attempt + 1); }, 3000);
-          } else if (state.room && state.screen === "host") {
-            changeHostPin();
-          }
-          return;
-        }
-
-        if (type === "network" || type === "disconnected") {
-          state.netStatus = "connecting";
-          updateHeader();
-          clearTimeout(hostRetryTimer);
-          hostRetryTimer = setTimeout(() => {
-            if (isCurrent() && p.disconnected) { try { p.reconnect(); } catch (e) {} }
-          }, 3000);
-          return;
-        }
-
-        if (type === "server-error" || type === "socket-error" || type === "socket-closed") {
-          state.netStatus = "connecting";
-          updateHeader();
-          clearTimeout(hostRetryTimer);
-          hostRetryTimer = setTimeout(() => { if (stillHosting()) initHostPeer(pin, 0); }, 3000);
-          return;
-        }
-
-        if (type === "browser-incompatible") {
-          state.netStatus = "local";
-          updateHeader();
-        }
-      });
     }
 
-    function changeHostPin() {
-      const room = cloneObj(state.room);
-      removeRoomFromStore(room.pin);
-      room.pin = randomPin();
-      state.pin = room.pin;
-      lsSet(STORAGE_HOST_ACTIVE, room.pin);
-      pushRoomUpdate(room);
-      initHostPeer(room.pin);
-      toast("🔄 New PIN created — students should scan the new QR code.", "error");
+    function publishRoomState(room) {
+      if (!room || !room.pin || room.mode !== "live") return;
+      netPublish(topicState(room.pin), roomEnvelope(room), { retain: true });
     }
 
     function handleHostMessage(msg) {
       if (!msg || typeof msg !== "object" || state.screen !== "host" || !state.room) return;
       if (msg.pin && String(msg.pin) !== String(state.pin)) return;
+      if (msg.type === "hello") {
+        // A student (re)connected: resend the latest state (at most ~3 times a second)
+        if (!helloTimer) {
+          helloTimer = setTimeout(() => {
+            helloTimer = null;
+            if (state.screen === "host" && state.room) publishRoomState(state.room);
+          }, 300);
+        }
+        return;
+      }
       const idx = Number(msg.teamIdx);
       if (msg.type === "player_join") {
         const t = state.room.teams[idx];
@@ -1708,22 +1733,21 @@
       }
     }
 
-    // Host leaves a match: tell students, then close everything.
+    // Host leaves a match: tell students, clear the relays, then disconnect.
     function endHostSession() {
       stopTimer();
       const pin = state.pin;
-      const conns = Array.from(hostConns);
-      hostConns.clear();
-      const p = peerInstance;
-      peerInstance = null;
-      clearTimeout(hostRetryTimer);
-      const msg = { type: "host_closed", pin };
-      conns.forEach(c => safeSend(c, msg));
-      if (bc && pin) { try { bc.postMessage(msg); } catch (e) {} }
-      setTimeout(() => {
-        conns.forEach(c => { try { c.close(); } catch (e) {} });
-        if (p) { try { p.destroy(); } catch (e) {} }
-      }, 700);
+      if (pin && state.room && state.room.mode === "live") {
+        netPublish(topicState(pin), "", { retain: true }); // remove the saved match from the relays
+        netPublish(topicState(pin), { type: "host_closed", pin });
+      }
+      if (bc && pin) { try { bc.postMessage({ type: "host_closed", pin }); } catch (e) {} }
+      const old = netClients;
+      netClients = [];
+      netSession++;
+      clearTimeout(helloTimer);
+      helloTimer = null;
+      setTimeout(() => old.forEach(c => { try { c.end(); } catch (e) {} }), 800);
       removeRoomFromStore(pin);
       lsDel(STORAGE_HOST_ACTIVE);
       state.netStatus = "idle";
@@ -1734,190 +1758,103 @@
 
     /* ---------------- STUDENT ---------------- */
     function connectStudentToPin(pin, onFound, onNotFound) {
-      // 1. Same device / same browser (another tab is hosting)
+      // 1. Same computer: another tab is hosting (works even without internet)
       const localRoom = loadRoomFromStore(pin);
       if (localRoom && localRoom.mode === "live") {
-        destroyPeer();
+        netClose();
         state.netStatus = "local";
         state.clockOffset = 0;
         onFound(localRoom);
         return;
       }
 
-      // 2. Any other device via PeerJS WebRTC
-      if (typeof Peer === "undefined") {
-        onNotFound();
-        return;
-      }
-
-      destroyPeer();
-      state.netStatus = "connecting";
+      // 2. Any other device, through the relays
+      state.netStatus = "idle";
       let resolved = false;
-      let timeout = null;
-      const fail = () => {
+      const timeout = setTimeout(() => {
         if (resolved) return;
         resolved = true;
-        clearTimeout(timeout);
-        destroyPeer();
+        stopNet();
         onNotFound();
-      };
-      timeout = setTimeout(fail, 12000);
+      }, 12000);
 
-      let p;
-      try {
-        p = new Peer(undefined, { debug: 0 });
-      } catch (e) {
-        fail();
-        return;
-      }
-      peerInstance = p;
-
-      p.on("open", () => {
-        if (p !== peerInstance) return;
-        openConnToHost(pin, (room) => {
-          if (resolved) return false;
+      const ok = netOpen(topicState(pin), (msg) => {
+        if (msg.type === "host_closed") {
+          if (resolved) handleHostClosed();
+          return;
+        }
+        if (msg.type !== "room_state" || !msg.room || String(msg.room.pin) !== pin) return;
+        // Ignore a leftover match that was saved on a relay long ago
+        if (typeof msg.hostNow === "number" && Date.now() - msg.hostNow > ROOM_MAX_AGE_MS) return;
+        if (typeof msg.hostNow === "number") state.clockOffset = msg.hostNow - Date.now();
+        if (!resolved) {
           resolved = true;
           clearTimeout(timeout);
-          state.netStatus = "online";
-          onFound(room);
-          return true;
-        });
-      });
-      p.on("disconnected", () => {
-        setTimeout(() => {
-          if (p === peerInstance && !p.destroyed && p.disconnected) { try { p.reconnect(); } catch (e) {} }
-        }, 1500);
-      });
-      p.on("error", () => {
-        if (p !== peerInstance) return;
-        if (!resolved) { fail(); return; }
-        if (state.screen === "player") scheduleStudentReconnect(4000);
-      });
-    }
-
-    function openConnToHost(pin, onFirstRoom) {
-      const p = peerInstance;
-      if (!p || p.destroyed) return;
-      const prev = studentConn;
-      studentConn = null;
-      if (prev) { try { prev.close(); } catch (e) {} }
-
-      let conn;
-      try {
-        conn = p.connect(PEER_PREFIX + pin, { reliable: true });
-      } catch (e) {
-        return;
-      }
-      if (!conn) return;
-      studentConn = conn;
-      let first = true;
-
-      conn.on("open", () => {
-        if (studentConn !== conn) return;
-        clearTimeout(studentReconnectTimer);
-        if (state.screen === "player" && state.pin === pin && state.myTeamIdx !== null) {
-          // Re-announce our class after a reconnect, and re-send an answer that may have been lost.
-          safeSend(conn, { type: "player_join", pin, teamIdx: state.myTeamIdx });
-          const pa = state.pendingAnswer;
-          if (pa && state.room && state.room.phase === "question" && pa.qKey === qKey(state.room)) safeSend(conn, pa);
-          state.netStatus = "online";
-          updateHeader();
-        }
-      });
-
-      conn.on("data", (msg) => {
-        if (studentConn !== conn || !msg || typeof msg !== "object") return;
-        if (msg.type === "host_closed") { handleHostClosed(); return; }
-        if (msg.type !== "room_state" || !msg.room) return;
-        if (typeof msg.hostNow === "number") state.clockOffset = msg.hostNow - Date.now();
-        if (first) {
-          first = false;
-          if (onFirstRoom && onFirstRoom(msg.room)) return;
+          onFound(msg.room);
+          return;
         }
         receiveRoomAsStudent(msg.room);
+      }, (client) => {
+        // (Re)connected to a relay: ask for the latest state, re-announce our class, re-send a lost answer.
+        const send = (m) => { try { client.publish(topicPlayers(pin), JSON.stringify(m)); } catch (e) {} };
+        send({ type: "hello", pin });
+        if (state.screen === "player" && state.pin === pin && state.myTeamIdx !== null) {
+          send({ type: "player_join", pin, teamIdx: state.myTeamIdx });
+          const pa = state.pendingAnswer;
+          if (pa && state.room && state.room.phase === "question" && pa.qKey === qKey(state.room)) send(pa);
+        }
       });
 
-      const lost = () => {
-        if (studentConn !== conn) return;
-        studentConn = null;
-        onStudentConnLost();
-      };
-      conn.on("close", lost);
-      conn.on("error", lost);
+      if (!ok) {
+        resolved = true;
+        clearTimeout(timeout);
+        state.netStatus = "idle";
+        onNotFound();
+      }
+    }
+
+    // Only accept room updates that are newer than what we already show.
+    function isNewerRoom(cur, next) {
+      if (!cur || cur.pin !== next.pin) return true;
+      return (next.rev || 0) > (cur.rev || 0);
     }
 
     function receiveRoomAsStudent(room) {
       if (state.screen === "player" && state.pin === room.pin) {
-        handleIncomingPlayerRoom(room);
+        if (isNewerRoom(state.room, room)) handleIncomingPlayerRoom(room);
       } else if (state.screen === "join" && state.joinPreview && state.joinPreview.pin === room.pin) {
-        state.joinPreview = room;
-        render();
-      }
-    }
-
-    function onStudentConnLost() {
-      if (state.screen !== "player" || state.hostClosed || state.netStatus === "local") return;
-      state.netStatus = "connecting";
-      updateHeader();
-      if (state.room && state.room.phase === "podium") return;
-      toast("📶 Connection lost — reconnecting...", "error");
-      scheduleStudentReconnect(1500);
-    }
-
-    function scheduleStudentReconnect(delay = 3000) {
-      clearTimeout(studentReconnectTimer);
-      studentReconnectTimer = setTimeout(studentReconnect, delay);
-    }
-
-    function studentReconnect() {
-      if (state.screen !== "player" || state.hostClosed || !state.pin || state.netStatus === "local") return;
-      if (studentConn && studentConn.open) return;
-      if (typeof Peer === "undefined") return;
-      const pin = state.pin;
-      const p0 = peerInstance;
-
-      if (p0 && !p0.destroyed && p0.open) {
-        openConnToHost(pin, null);
-      } else {
-        const sc = studentConn;
-        studentConn = null;
-        if (sc) { try { sc.close(); } catch (e) {} }
-        peerInstance = null;
-        if (p0) { try { p0.destroy(); } catch (e) {} }
-        let p;
-        try {
-          p = new Peer(undefined, { debug: 0 });
-        } catch (e) {
-          scheduleStudentReconnect(5000);
-          return;
+        if (isNewerRoom(state.joinPreview, room)) {
+          state.joinPreview = room;
+          render();
         }
-        peerInstance = p;
-        p.on("open", () => { if (p === peerInstance) openConnToHost(pin, null); });
-        p.on("error", () => { if (p === peerInstance && state.screen === "player") scheduleStudentReconnect(4000); });
-        p.on("disconnected", () => {
-          setTimeout(() => {
-            if (p === peerInstance && !p.destroyed && p.disconnected) { try { p.reconnect(); } catch (e) {} }
-          }, 1500);
-        });
       }
-      // Watchdog: keep trying until the connection is open again.
-      scheduleStudentReconnect(7000);
     }
 
     function sendToHost(msg) {
-      if (studentConn && studentConn.open) {
-        try { studentConn.send(msg); } catch (e) {}
-      }
+      if (state.netStatus !== "local") netPublish(topicPlayers(msg.pin), msg);
       if (bc) { try { bc.postMessage(msg); } catch (e) {} }
     }
+
+    // Keep re-sending our join and our answer until the teacher's laptop confirms them
+    // (the laptop ignores repeats), so a network blip can never lose them.
+    function studentRetryTick() {
+      if (state.screen !== "player" || state.netStatus !== "online" || state.hostClosed || !state.room || state.myTeamIdx === null) return;
+      const me = state.room.teams[state.myTeamIdx];
+      if (!me) return;
+      if (!me.joined) netPublish(topicPlayers(state.pin), { type: "player_join", pin: state.pin, teamIdx: state.myTeamIdx });
+      const pa = state.pendingAnswer;
+      if (pa && state.room.phase === "question" && pa.qKey === qKey(state.room) && me.lastAns === null) {
+        netPublish(topicPlayers(state.pin), pa);
+      }
+    }
+    setInterval(studentRetryTick, 2500);
 
     function handleHostClosed() {
       if (state.screen !== "player") return;
       state.hostClosed = true;
-      clearTimeout(studentReconnectTimer);
       stopPlayerTimer();
       if (state.room && state.room.phase === "podium") {
-        destroyPeer();
+        stopNet();
         return;
       }
       toast("The teacher ended this match.", "error");
@@ -1967,7 +1904,7 @@
       stopTimer();
       stopPlayerTimer();
       if (state.screen === "player" && state.pin) ssDel(STORAGE_MYTEAM_PREFIX + state.pin);
-      destroyPeer();
+      stopNet();
       state.screen = "home";
       state.pin = null;
       state.room = null;
@@ -2053,8 +1990,8 @@
       state.orderIdx = [];
       lsSet(STORAGE_HOST_ACTIVE, pin);
       saveRoomToStore(room);
-      if (mode === "live") initHostPeer(pin);
-      else destroyPeer();
+      if (mode === "live") initHostNet(pin);
+      else stopNet();
       render();
     }
 
@@ -2314,8 +2251,8 @@
       state.room = room;
       state.screen = "host";
       state.orderIdx = [];
-      if (room.mode === "live") initHostPeer(room.pin);
-      else destroyPeer();
+      if (room.mode === "live") initHostNet(room.pin);
+      else stopNet();
       if (room.phase === "question") {
         const first = room.teams.findIndex(t => t.lastAns === null);
         state.singleActiveTeam = first === -1 ? 0 : first;
@@ -3387,14 +3324,17 @@
     });
 
     // Phones pause tabs when the screen locks — reconnect as soon as the student comes back.
+    let hiddenSince = 0;
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState !== "visible") return;
-      if (state.screen === "player" && state.netStatus !== "local" && !state.hostClosed && !(studentConn && studentConn.open)) {
-        scheduleStudentReconnect(200);
+      if (document.visibilityState !== "visible") {
+        hiddenSince = Date.now();
+        return;
       }
-      if (state.screen === "host" && state.room && state.room.mode === "live" && peerInstance && !peerInstance.destroyed && peerInstance.disconnected) {
-        try { peerInstance.reconnect(); } catch (e) {}
-      }
+      const wasAwayLong = hiddenSince && Date.now() - hiddenSince > 4000;
+      hiddenSince = 0;
+      // A phone coming back from the lock screen often has dead connections it doesn't know about yet.
+      if (state.screen === "player" && wasAwayLong) netRestart();
+      else if (state.screen === "player" || state.screen === "host") netKick();
     });
 
     /* Manual Class Order Modal Logic */

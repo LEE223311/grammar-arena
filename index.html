@@ -864,6 +864,24 @@
     </div>
   </div>
 
+  <!-- Set Semi-Finals Directly Modal -->
+  <div id="semi-modal" class="modal-overlay">
+    <div class="arrange-modal-card">
+      <h3 style="font-size:19px;margin-bottom:6px;">🏁 نصف النهائي • Set Semi-Finals</h3>
+      <p style="color:#e9d5ff;font-size:12px;margin:0 0 6px;line-height:1.45;">
+        اختر الصفين في كل مباراة • Choose the two classes for each semi-final.
+      </p>
+      <p style="color:#fde047;font-size:12px;font-weight:800;margin:0 0 12px;line-height:1.45;">
+        ⚠️ سيتم تخطي التأهيلات ومسح نتائج نصف النهائي والنهائي • This skips the qualifiers and clears any semi-final and final results.
+      </p>
+      <div id="semi-list"></div>
+      <div style="display:flex;gap:10px;margin-top:14px;">
+        <button id="semi-cancel" class="btn-3d btn-ghost" style="flex:1;padding:12px;font-size:14px;">إلغاء / Cancel</button>
+        <button id="semi-save" class="btn-3d btn-green" style="flex:1;padding:12px;font-size:14px;">حفظ / Save ✓</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (() => {
     "use strict";
@@ -2374,10 +2392,25 @@
     }
 
     function matchCardHTML(m, byeCls = null) {
+      // When the teacher sets the semi-finals directly, the qualifiers are skipped.
+      const manualSemis = Boolean(state.bracket.sfManual);
+      const skipped = manualSemis && (m.id === "Q1" || m.id === "Q2");
+      if (skipped) {
+        return `
+          <div class="match-card locked">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:14px;">${esc(m.name)}</strong>
+              <span style="font-size:11px;font-weight:800;color:#d8b4fe;">⏭️ Skipped</span>
+            </div>
+            ${m.teams.map((cls, idx) => `<div class="match-slot"><span>${TEAM_THEMES[idx % 3].emoji} Class ${esc(cls)}</span></div>`).join("")}
+            <div style="font-size:12px;color:#d8b4fe;text-align:center;font-weight:700;padding:4px 0;">تم تحديد نصف النهائي مباشرة • Semi-finals were set directly</div>
+          </div>
+        `;
+      }
       const unlocked = m.teams.every(t => t !== null);
       const isDone = Boolean(m.winner);
       const slots = m.teams.map((cls, idx) => {
-        const isBye = byeCls && cls === byeCls;
+        const isBye = byeCls && cls === byeCls && !manualSemis;
         const isWin = isDone && m.winner === cls;
         return `
           <div class="match-slot ${isWin ? "winner" : ""}">
@@ -2435,6 +2468,7 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button id="btn-arrange" class="btn-3d btn-blue" style="padding:10px 14px;font-size:13px;">✏️ ترتيب الصفوف / Edit Order</button>
+              <button id="btn-semis" class="btn-3d btn-purple" style="padding:10px 14px;font-size:13px;">🏁 نصف النهائي / Set Semi-Finals</button>
               <button id="btn-draw" class="btn-3d btn-gold" style="padding:10px 14px;font-size:13px;">🎲 Random Draw / قرعة</button>
               <button id="btn-reset-b" class="btn-3d btn-ghost" style="padding:10px 14px;font-size:13px;">↺ Reset</button>
             </div>
@@ -2460,7 +2494,7 @@
               ${matchCardHTML(b.Q2)}
             </div>
             <div id="col-sf" class="bracket-col">
-              <div class="col-heading">Semi-Finals (2 Auto-Qualified)</div>
+              <div class="col-heading">Semi-Finals${b.sfManual ? "" : " (2 Auto-Qualified)"}</div>
               ${matchCardHTML(b.SF1, b.bye1)}
               ${matchCardHTML(b.SF2, b.bye2)}
             </div>
@@ -2491,6 +2525,11 @@
       document.getElementById("btn-arrange").onclick = () => {
         SFX.click();
         openArrangeModal();
+      };
+
+      document.getElementById("btn-semis").onclick = () => {
+        SFX.click();
+        openSemiModal();
       };
 
       document.getElementById("btn-draw").onclick = () => {
@@ -3422,15 +3461,111 @@
       render();
     };
 
-    // Bootstrap: clean old rooms, then auto-fill & auto-connect when students scan the QR Code (?pin=XXXXXX)
+    /* Set Semi-Finals directly (skips the qualifiers) */
+    let semiDraft = [];
+
+    function renderSemiList(changed = []) {
+      const box = document.getElementById("semi-list");
+      const sel = (slot) => `
+        <select class="arrange-select ${changed.includes(slot) ? "swapped" : ""}" data-semi-slot="${slot}">
+          ${ALL_CLASSES.map(cls => `<option value="${cls}" ${semiDraft[slot] === cls ? "selected" : ""}>Class ${cls}</option>`).join("")}
+        </select>`;
+      box.innerHTML = [0, 1].map(g => `
+        <div class="arrange-group">
+          <div class="arrange-group-title"><span>Semi-Final ${g + 1} • نصف النهائي ${g + 1}</span></div>
+          <div class="arrange-row" style="justify-content:center;">
+            ${sel(g * 2)}
+            <span style="font-weight:900;color:#fde047;">VS</span>
+            ${sel(g * 2 + 1)}
+          </div>
+        </div>
+      `).join("");
+      box.querySelectorAll("[data-semi-slot]").forEach(s => {
+        s.onchange = (e) => {
+          const slot = Number(s.dataset.semiSlot);
+          const val = e.target.value;
+          const prev = semiDraft[slot];
+          const other = semiDraft.indexOf(val);
+          const ch = [slot];
+          if (other !== -1 && other !== slot) { // a class can only play once: swap them
+            semiDraft[other] = prev;
+            ch.push(other);
+          }
+          semiDraft[slot] = val;
+          SFX.click();
+          renderSemiList(ch);
+        };
+      });
+    }
+
+    function openSemiModal(preset = null) {
+      const b = state.bracket;
+      const draft = (preset || [b.SF1.teams[0], b.SF1.teams[1], b.SF2.teams[0], b.SF2.teams[1]])
+        .map(c => (ALL_CLASSES.includes(c) ? c : null));
+      for (let i = 0; i < 4; i++) {
+        if (draft[i] && draft.indexOf(draft[i]) !== i) draft[i] = null;
+      }
+      for (let i = 0; i < 4; i++) {
+        if (!draft[i]) draft[i] = ALL_CLASSES.find(x => !draft.includes(x));
+      }
+      semiDraft = draft;
+      renderSemiList(preset ? [0, 1, 2, 3] : []);
+      document.getElementById("semi-modal").classList.add("open");
+    }
+
+    document.getElementById("semi-cancel").onclick = () => {
+      document.getElementById("semi-modal").classList.remove("open");
+    };
+    document.getElementById("semi-modal").onclick = (e) => {
+      if (e.target.id === "semi-modal") e.target.classList.remove("open");
+    };
+    document.getElementById("semi-save").onclick = () => {
+      if (new Set(semiDraft).size !== 4) {
+        toast("Each class can only be in one semi-final", "error");
+        return;
+      }
+      const b = cloneObj(state.bracket);
+      b.SF1.teams = [semiDraft[0], semiDraft[1]];
+      b.SF2.teams = [semiDraft[2], semiDraft[3]];
+      ["SF1", "SF2", "FINAL"].forEach(k => { b[k].winner = null; b[k].scores = null; });
+      b.FINAL.teams = [null, null];
+      b.sfManual = true;
+      state.bracket = b;
+      saveBracket(b);
+      document.getElementById("semi-modal").classList.remove("open");
+      SFX.correct();
+      toast(`✓ Semi-finals saved: ${semiDraft[0]} v ${semiDraft[1]} • ${semiDraft[2]} v ${semiDraft[3]}`, "success");
+      state.screen = "bracket";
+      render();
+    };
+
+    // Bootstrap: clean old rooms, then
+    //  ?pin=XXXXXX            → student scanned the QR code: auto-join
+    //  ?sf=7/1,7/3,7/4,7/8    → open "Set Semi-Finals" pre-filled (teacher still presses Save)
     purgeOldRooms();
     let urlPin = null;
-    try { urlPin = new URLSearchParams(location.search).get("pin"); } catch (e) {}
+    let urlSf = null;
+    try {
+      const params = new URLSearchParams(location.search);
+      urlPin = params.get("pin");
+      urlSf = params.get("sf");
+    } catch (e) {}
     if (urlPin && /^\d{6}$/.test(urlPin)) {
       state.joinPinInput = urlPin;
       state.screen = "join";
       render();
       triggerFindMatch();
+    } else if (urlSf) {
+      try {
+        const u = new URL(location.href);
+        u.searchParams.delete("sf");
+        history.replaceState(null, "", u.toString());
+      } catch (e) {}
+      const picks = urlSf.split(/[,\s]+/).map(s => s.trim()).filter(Boolean);
+      state.screen = "bracket";
+      render();
+      if (picks.length === 4 && picks.every(p => ALL_CLASSES.includes(p)) && new Set(picks).size === 4) openSemiModal(picks);
+      else toast("That semi-final link isn't valid", "error");
     } else {
       render();
     }

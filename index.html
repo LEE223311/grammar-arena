@@ -734,6 +734,15 @@
       background: #dcfce7;
     }
 
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: none; }
+    }
+    .screen-enter { animation: screenIn 0.3s ease-out both; }
+    @media (prefers-reduced-motion: reduce) {
+      .screen-enter { animation: none; }
+    }
+
     @keyframes popIn {
       from { opacity: 0; transform: scale(0.92); }
       to { opacity: 1; transform: scale(1); }
@@ -1281,7 +1290,9 @@
     const STORAGE_HOST_ACTIVE = "ga7a_host_active";
     const STORAGE_MYTEAM_PREFIX = "ga7a_myteam_";
     const ROOM_MAX_AGE_MS = 6 * 60 * 60 * 1000;
-    const PEER_PREFIX = "ga7a-oman-";
+    // Bump this whenever the game changes: a phone holding an older copy of the page
+    // refreshes itself, and the teacher is told if their own page is the older one.
+    const APP_BUILD = 8;
     const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("ga7a_live_channel") : null;
 
     function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -1326,7 +1337,7 @@
     }
 
     function roomEnvelope(room) {
-      return { type: "room_state", pin: room.pin, room, hostNow: Date.now() };
+      return { type: "room_state", pin: room.pin, room, hostNow: Date.now(), build: APP_BUILD };
     }
 
     function saveRoomToStore(room) {
@@ -1420,12 +1431,12 @@
       return room ? `${room.pin}|${room.phase}|${qKey(room)}` : "";
     }
 
-    function toast(msg, type = "") {
+    function toast(msg, type = "", ms = 2800) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.className = `show ${type}`;
       clearTimeout(el._t);
-      el._t = setTimeout(() => { el.className = ""; }, 2800);
+      el._t = setTimeout(() => { el.className = ""; }, ms);
     }
 
     function copyText(text, successMsg) {
@@ -1520,14 +1531,29 @@
       return room ? room.teams || [] : [];
     }
 
+    // The teacher's laptop puts the current question inside the room it sends out, so every
+    // phone shows exactly the same question — even a phone holding an older copy of the page.
     function getCurrentQ(room) {
       if (!room) return null;
+      if (room.q && room.q.qKey === qKey(room)) return room.q;
+      return bankQuestion(room);
+    }
+
+    function bankQuestion(room) {
       if (room.isSD) {
         const sd = HARD_ROUNDS.includes(room.matchId) ? QUESTION_BANK.SD_HARD : QUESTION_BANK.SD;
         return sd[room.sdIdx % sd.length];
       }
       const set = QUESTION_BANK[room.matchId] || QUESTION_BANK.Q1;
       return set[room.qIdx];
+    }
+
+    function questionTotal(room) {
+      return room.qTotal || (QUESTION_BANK[room.matchId] || QUESTION_BANK.Q1).length;
+    }
+
+    function questionLabel(room) {
+      return room.isSD ? "⚡ SUDDEN DEATH" : `Question ${room.qIdx + 1} / ${questionTotal(room)}`;
     }
 
     function tiedLeaders(room) {
@@ -1572,6 +1598,7 @@
 
     // Same scramble on the teacher screen and every student device (seeded by PIN + question).
     function bankOrder(q, room) {
+      if (Array.isArray(q.order) && q.order.length === q.words.length) return q.order.slice();
       const n = q.words.length;
       const rand = mulberry32(hashStr(`${room ? room.pin : ""}|${room ? qKey(room) : ""}|${q.ans}`));
       const order = Array.from({ length: n }, (_, i) => i);
@@ -1619,6 +1646,30 @@
     let netHadConnection = false;
     let netLastArgs = null;
     let helloTimer = null;
+    let hostOutdatedWarned = false;
+
+    // A phone holding an older copy of the game than the teacher's laptop refreshes itself
+    // (once — if the refresh doesn't help, it carries on rather than looping).
+    let reloadPending = false;
+    function reloadIfOutdated(build) {
+      if (reloadPending) return true; // ignore everything until the refresh happens
+      if (typeof build !== "number" || build <= APP_BUILD) return false;
+      const k = "ga7a_reloaded_for_build";
+      if (ssGet(k) === String(build)) return false;
+      ssSet(k, String(build));
+      reloadPending = true;
+      try {
+        const pin = state.pin || state.joinPinInput;
+        if (pin && /^\d{6}$/.test(pin) && /^https?:/i.test(location.protocol)) {
+          const u = new URL(location.href);
+          u.searchParams.set("pin", pin);
+          history.replaceState(null, "", u.toString());
+        }
+      } catch (e) {}
+      toast("🔄 Updating to the teacher's version...", "success");
+      setTimeout(() => location.reload(), 500);
+      return true;
+    }
 
     function netAvailable() {
       return typeof window.mqtt !== "undefined" && typeof window.mqtt.connect === "function";
@@ -1748,6 +1799,10 @@
     function handleHostMessage(msg) {
       if (!msg || typeof msg !== "object" || state.screen !== "host" || !state.room) return;
       if (msg.pin && String(msg.pin) !== String(state.pin)) return;
+      if (typeof msg.build === "number" && msg.build > APP_BUILD && !hostOutdatedWarned) {
+        hostOutdatedWarned = true;
+        toast("⚠️ A newer version of the game is online. After this match, press F5 to refresh this page.", "error", 9000);
+      }
       if (msg.type === "hello") {
         // A student (re)connected: resend the latest state (at most ~3 times a second)
         if (!helloTimer) {
@@ -1825,6 +1880,7 @@
         if (msg.type !== "room_state" || !msg.room || String(msg.room.pin) !== pin) return;
         // Ignore a leftover match that was saved on a relay long ago
         if (typeof msg.hostNow === "number" && Date.now() - msg.hostNow > ROOM_MAX_AGE_MS) return;
+        if (reloadIfOutdated(msg.build)) return;
         if (typeof msg.hostNow === "number") state.clockOffset = msg.hostNow - Date.now();
         if (!resolved) {
           resolved = true;
@@ -1836,9 +1892,9 @@
       }, (client) => {
         // (Re)connected to a relay: ask for the latest state, re-announce our class, re-send a lost answer.
         const send = (m) => { try { client.publish(topicPlayers(pin), JSON.stringify(m)); } catch (e) {} };
-        send({ type: "hello", pin });
+        send({ type: "hello", pin, build: APP_BUILD });
         if (state.screen === "player" && state.pin === pin && state.myTeamIdx !== null) {
-          send({ type: "player_join", pin, teamIdx: state.myTeamIdx });
+          send({ type: "player_join", pin, teamIdx: state.myTeamIdx, build: APP_BUILD });
           const pa = state.pendingAnswer;
           if (pa && state.room && state.room.phase === "question" && pa.qKey === qKey(state.room)) send(pa);
         }
@@ -1880,7 +1936,7 @@
       if (state.screen !== "player" || state.netStatus !== "online" || state.hostClosed || !state.room || state.myTeamIdx === null) return;
       const me = state.room.teams[state.myTeamIdx];
       if (!me) return;
-      if (!me.joined) netPublish(topicPlayers(state.pin), { type: "player_join", pin: state.pin, teamIdx: state.myTeamIdx });
+      if (!me.joined) netPublish(topicPlayers(state.pin), { type: "player_join", pin: state.pin, teamIdx: state.myTeamIdx, build: APP_BUILD });
       const pa = state.pendingAnswer;
       if (pa && state.room.phase === "question" && pa.qKey === qKey(state.room) && me.lastAns === null) {
         netPublish(topicPlayers(state.pin), pa);
@@ -1903,6 +1959,7 @@
     function handleIncomingPlayerRoom(newRoom) {
       if (!newRoom) return;
       const prevKey = phaseKey(state.room);
+      const prevSig = playerViewSig(state.room);
       state.room = newRoom;
       if (prevKey !== phaseKey(newRoom)) {
         state.orderIdx = [];
@@ -1920,7 +1977,9 @@
           }
         }
       }
-      render();
+      // Only redraw when something on this phone's screen changed (no flicker while
+      // a student is building a sentence and another class locks in).
+      if (prevKey !== phaseKey(newRoom) || playerViewSig(newRoom) !== prevSig) render();
     }
 
     function joinAsTeam(room, idx) {
@@ -1933,7 +1992,15 @@
       state.pendingAnswer = null;
       state.orderIdx = [];
       ssSet(STORAGE_MYTEAM_PREFIX + room.pin, String(idx));
-      sendToHost({ type: "player_join", pin: room.pin, teamIdx: idx });
+      sendToHost({ type: "player_join", pin: room.pin, teamIdx: idx, build: APP_BUILD });
+      // Keep the PIN in the address bar so a refresh puts this phone straight back in
+      try {
+        const u = new URL(location.href);
+        if (/^https?:/i.test(u.protocol) && u.searchParams.get("pin") !== String(room.pin)) {
+          u.searchParams.set("pin", String(room.pin));
+          history.replaceState(null, "", u.toString());
+        }
+      } catch (e) {}
       if (room.phase === "question") startPlayerTimer(room);
       SFX.correct();
       render();
@@ -2042,7 +2109,12 @@
       room.isSD = isSD;
       room.sdIdx = sdIdx;
       room.sdTeams = isSD ? (sdTeams || room.sdTeams || room.teams.map(t => t.idx)) : null;
-      const q = getCurrentQ(room);
+      // Send the question itself (and the word order) to every phone
+      const q = cloneObj(bankQuestion(room));
+      q.qKey = qKey(room);
+      if (q.type === "order") q.order = bankOrder(q, room);
+      room.q = q;
+      room.qTotal = (QUESTION_BANK[room.matchId] || QUESTION_BANK.Q1).length;
       room.qDuration = q.type === "mc" ? room.mcTime : room.orderTime;
       room.qStartTs = Date.now();
       room.teams.forEach(t => {
@@ -2311,6 +2383,7 @@
       if (!msg || typeof msg !== "object") return;
       if (msg.type === "room_state" && msg.room) {
         if (state.netStatus !== "local") return;
+        if (reloadIfOutdated(msg.build)) return;
         state.clockOffset = 0;
         receiveRoomAsStudent(msg.room);
       } else if (msg.type === "host_closed") {
@@ -2335,6 +2408,21 @@
     /* =========================================================================
        8. RENDERERS
        ========================================================================= */
+    // Which "screen" is showing. A gentle fade-in plays only when this changes,
+    // not on every small update (e.g. another class locking in).
+    let lastScreenKey = "";
+    function screenKey() {
+      const r = state.room;
+      if (!r || (state.screen !== "host" && state.screen !== "player")) return state.screen;
+      let key = `${state.screen}|${r.pin}|${r.phase}|${qKey(r)}`;
+      if (state.screen === "player" && r.phase === "question") {
+        const me = r.teams[state.myTeamIdx] || {};
+        const locked = me.lastAns !== null || state.mySubmittedKey === `${r.pin}|${qKey(r)}`;
+        key += locked ? "|locked" : (state.playerTimeLeft <= 0 ? "|timeup" : "");
+      }
+      return key;
+    }
+
     function render() {
       updateHeader();
       if (state.screen === "home") renderHome();
@@ -2342,6 +2430,24 @@
       else if (state.screen === "host") renderHost();
       else if (state.screen === "join") renderJoin();
       else if (state.screen === "player") renderPlayer();
+      const key = screenKey();
+      if (key !== lastScreenKey) {
+        lastScreenKey = key;
+        if (root.firstElementChild) root.firstElementChild.classList.add("screen-enter");
+      }
+    }
+
+    // What a student's phone actually shows — used to skip redraws that would change nothing.
+    function playerViewSig(room) {
+      if (!room) return "";
+      const me = room.teams[state.myTeamIdx] || {};
+      const showsAllTeams = room.phase === "scoreboard" || room.phase === "podium";
+      const q = room.phase === "lobby" ? null : getCurrentQ(room);
+      return JSON.stringify([
+        phaseKey(room), room.matchName, q && q.q,
+        me.lastAns, me.lastCorrect, me.lastPts, me.lastMs, me.score, me.sitOut, me.noAnswer,
+        showsAllTeams ? room.teams.map(t => [t.score, t.correctCount, t.lastPts]) : null
+      ]);
     }
 
     function renderHome() {
@@ -2706,7 +2812,6 @@
 
     function renderHostQuestion(room) {
       const q = getCurrentQ(room);
-      const setLen = (QUESTION_BANK[room.matchId] || QUESTION_BANK.Q1).length;
       const teams = getTeamList(room);
       const isSingle = room.mode === "single";
 
@@ -2723,7 +2828,7 @@
         <div style="width:100%;max-width:980px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
             <div>
-              <div class="pill-tag" style="margin-bottom:4px;">${room.isSD ? "⚡ SUDDEN DEATH" : `Question ${room.qIdx + 1} / ${setLen}`} • ${esc(q.unit)}</div>
+              <div class="pill-tag" style="margin-bottom:4px;">${questionLabel(room)} • ${esc(q.unit)}</div>
               <div style="font-size:13px;color:#e9d5ff;font-weight:700;">${esc(room.matchName)}${room.isSD ? ` • Tie-break: ${sdNames}` : ""}</div>
             </div>
             <div id="timer-ring" class="timer-ring ${state.timeLeft <= 5 ? "urgent" : ""}">${state.timeLeft}</div>
@@ -2922,8 +3027,7 @@
 
     function renderScoreboard(room, isHost) {
       const sorted = [...getTeamList(room)].sort((a, b) => b.score - a.score);
-      const setLen = (QUESTION_BANK[room.matchId] || QUESTION_BANK.Q1).length;
-      const atEnd = room.isSD || room.qIdx + 1 >= setLen;
+      const atEnd = room.isSD || room.qIdx + 1 >= questionTotal(room);
       const tie = atEnd && tiedLeaders(room).length >= 2;
       const nextLabel = !atEnd ? "Next Question →" : (tie ? "⚡ Tie! Sudden Death Question →" : "Reveal Final Podium 🏆");
 
@@ -2932,6 +3036,7 @@
           <div style="text-align:center;margin-bottom:18px;">
             <div class="pill-tag">📊 LIVE STANDINGS</div>
             <h2 style="font-size:clamp(24px,4vw,34px);font-weight:900;">${esc(room.matchName)}</h2>
+            <div style="font-size:13px;color:#d8b4fe;font-weight:700;margin-top:4px;">${room.isSD ? "After the tie-breaker question" : `After question ${room.qIdx + 1} of ${questionTotal(room)}`}</div>
           </div>
 
           <div style="margin-bottom:20px;">
@@ -3153,6 +3258,7 @@
         if (locked) {
           root.innerHTML = `
             <div class="glass-card" style="width:100%;max-width:480px;text-align:center;margin-top:24px;">
+              <div class="pill-tag">${questionLabel(room)}</div>
               <div style="font-size:52px;margin-bottom:8px;">🔒</div>
               <h2 style="font-size:26px;font-weight:900;color:#fde047;">Answer Locked In!</h2>
               <p style="color:#e9d5ff;font-size:14px;">Submitted${me.lastMs ? ` in ${(me.lastMs / 1000).toFixed(2)}s` : ""}. Waiting for other classes...</p>
@@ -3164,6 +3270,7 @@
         if (state.playerTimeLeft <= 0) {
           root.innerHTML = `
             <div class="glass-card" style="width:100%;max-width:480px;text-align:center;margin-top:24px;">
+              <div class="pill-tag">${questionLabel(room)}</div>
               <div style="font-size:52px;margin-bottom:8px;">⏰</div>
               <h2 style="font-size:26px;font-weight:900;color:#fda4af;">Time's Up!</h2>
               <p style="color:#e9d5ff;font-size:14px;">Waiting for the teacher to reveal the answer...</p>
@@ -3176,8 +3283,8 @@
           <div style="width:100%;max-width:760px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
               <div>
-                <div style="font-weight:900;font-size:16px;">${me.emoji} ${esc(me.name)}</div>
-                <span class="pill-tag" style="margin:4px 0 0;">${room.isSD ? "⚡ Sudden Death • " : ""}${esc(q.unit)}</span>
+                <div class="pill-tag" style="margin-bottom:4px;">${questionLabel(room)} • ${esc(q.unit)}</div>
+                <div style="font-size:13px;color:#e9d5ff;font-weight:700;">${esc(room.matchName)} • ${me.emoji} ${esc(me.name)}</div>
               </div>
               <div id="player-timer-ring" class="timer-ring ${state.playerTimeLeft <= 5 ? "urgent" : ""}">${state.playerTimeLeft}</div>
             </div>
@@ -3238,6 +3345,7 @@
         const timedOut = !me.lastCorrect && (me.noAnswer || me.lastAns === null || me.lastAns === "");
         root.innerHTML = `
           <div class="glass-card" style="width:100%;max-width:480px;text-align:center;margin-top:24px;border-color:${me.lastCorrect ? "#4ade80" : "#f43f5e"};">
+            <div class="pill-tag">${questionLabel(room)}</div>
             <div style="font-size:56px;margin-bottom:8px;">${me.lastCorrect ? "🎉" : (timedOut ? "⏰" : "😅")}</div>
             <h2 style="font-size:28px;font-weight:900;color:${me.lastCorrect ? "#4ade80" : "#fda4af"};">
               ${me.lastCorrect ? "Correct!" : (timedOut ? "No Answer" : "Not Quite!")}
